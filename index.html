@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英聽考試錄音檔產生器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f6f1e7; --card:#fffdf8; --ink:#1d2a44; --ink2:#55607a; --line:#e3dacb;
+  --navy:#22386b; --red:#c8412e; --teal:#1f7a6d; --blue:#2c6bc4; --rose:#c24a78; --gold:#d9a441;
+  --shadow:0 1px 0 #e9e0cf, 0 8px 24px -14px rgba(29,42,68,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;font-size:15px;line-height:1.6}
+body{background-image:linear-gradient(transparent 31px,rgba(34,56,107,.045) 32px);background-size:100% 32px}
+button,select,input,textarea{font:inherit;color:inherit}
+header.top{max-width:1240px;margin:0 auto;padding:26px 20px 8px;display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.stamp{width:62px;height:62px;border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;color:var(--red);font-family:"Noto Serif TC";font-weight:900;font-size:13px;line-height:1.1;text-align:center;transform:rotate(-8deg);flex:none}
+h1{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(24px,3.2vw,34px);margin:0;letter-spacing:.04em}
+.sub{color:var(--ink2);margin:2px 0 0;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:12px 20px 40px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px}
+@media (max-width:920px){main{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px}
+.card h2{margin:0 0 10px;font-size:17px;display:flex;align-items:center;gap:10px}
+.step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;flex:none}
+.hint{color:var(--ink2);font-size:13px}
+.drop{border:2px dashed #c9bda7;border-radius:12px;padding:18px;text-align:center;background:#fbf7ef;cursor:pointer;transition:.15s}
+.drop.over{border-color:var(--navy);background:#eef2fa}
+.drop b{color:var(--navy)}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.file{display:flex;align-items:center;gap:8px;background:#f2ece0;border:1px solid var(--line);border-radius:10px;padding:5px 8px 5px 5px;font-size:13px;max-width:100%}
+.file img,.file .ic{width:36px;height:36px;border-radius:6px;object-fit:cover;flex:none;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+.file .nm{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file button{border:0;background:none;cursor:pointer;color:var(--ink2);font-size:16px;padding:0 2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:.12s}
+.btn:hover{background:#eef2fa}
+.btn.primary{background:var(--navy);color:#fff}
+.btn.primary:hover{background:#1a2c55}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{padding:4px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.status{font-size:13px;color:var(--ink2);min-height:20px}
+.status.err{color:var(--red)}
+textarea#script{width:100%;min-height:420px;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fffefb;font-family:"JetBrains Mono","Noto Sans TC",monospace;font-size:13.5px;line-height:1.7;resize:vertical;tab-size:2}
+textarea#script:focus{outline:2px solid #b9c6e4}
+details.fmt{margin-top:8px;font-size:13px}
+details.fmt summary{cursor:pointer;color:var(--navy);font-weight:500}
+.fmt table{border-collapse:collapse;margin-top:6px;width:100%}
+.fmt td{border-top:1px solid var(--line);padding:4px 6px;vertical-align:top}
+.fmt code{font-family:"JetBrains Mono",monospace;background:#f2ece0;border-radius:4px;padding:0 4px}
+.tabs{display:flex;gap:4px;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:#f4efe5;border-radius:8px;padding:5px 12px;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 12px}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.fld span{color:var(--ink2)}
+.fld input,.fld select{border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff;min-width:0}
+.voices{display:flex;flex-direction:column;gap:8px}
+.vrow{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.vrow:first-child{border-top:0}
+.vrow select{border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff;min-width:0}
+.vlab{display:flex;flex-direction:column;gap:1px}.vlab .pv-chip{align-self:flex-start;font-size:12px}.vlab small{color:var(--ink2);font-size:11.5px;line-height:1.3}
+.tone{grid-column:2 / 4;display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2)}
+.tone label{display:flex;align-items:center;gap:6px}.tone input{width:110px;accent-color:var(--navy)}.tone output{min-width:38px;font-variant-numeric:tabular-nums}
+.tone label.off{opacity:.4}
+@media (max-width:520px){.vrow{grid-template-columns:1fr auto}.vrow .vlab{grid-column:1 / 3}.tone{grid-column:1 / 3}}
+.seg{display:inline-flex;border:1px solid var(--navy);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;color:var(--navy);padding:6px 12px;cursor:pointer;font-size:13px}
+.seg button.on{background:var(--navy);color:#fff}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.player{position:sticky;top:10px;z-index:3}
+.transport{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.now{margin-top:10px;background:#1d2a44;color:#f6f1e7;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:12px;min-height:52px}
+.now .big{font-family:"Noto Serif TC";font-size:20px;font-weight:900;min-width:70px;color:var(--gold)}
+.now .txt{font-size:14px;line-height:1.4}
+.bar{height:6px;background:#e7dfd0;border-radius:4px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--navy),var(--red));transition:width .3s}
+.meta{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:4px}
+.preview{max-height:560px;overflow:auto;padding-right:4px}
+.note{background:#fff7e3;border:1px solid #efd9a3;border-radius:10px;padding:10px 12px;font-size:13px}
+.note ol{margin:6px 0 0;padding-left:20px}
+footer{max-width:1240px;margin:0 auto;padding:0 20px 30px;color:var(--ink2);font-size:12px;text-align:right}
+.hidden{display:none!important}
+.card,.file,.note,.pv-item{border:0}
+.tabs button,.fld input,.fld select,.vrow select{border:0;background:#f2ece0}
+.btn{border:0;background:#e6ebf6}.btn:hover{background:#d8e0f1}
+.seg{border:0;background:#e6ebf6}.seg button{background:transparent}
+textarea#script,#pasteIn{border:0!important;background:#f8f4ea!important}
+.drop{border-color:transparent;background:#f2ece0}
+.vrow{border-top:0!important;background:#f8f4ea;border-radius:12px;padding:10px 12px!important}
+.vrow select{background:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #7f9bd6;outline-offset:2px}
+#secs{display:flex;flex-direction:column;gap:10px}
+.sec{background:#f8f4ea;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.sec-top{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.sec-name{font-weight:700;font-size:16px;flex:1 1 180px;min-width:0}
+.sec-name small{font-weight:400;color:var(--ink2);margin-left:6px}
+.ppl{display:flex;gap:6px}
+.ppl button{border:0;border-radius:10px;background:#e8e0d0;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:500}
+.ppl button[aria-pressed=true]{background:var(--navy);color:#fff;font-weight:700}
+.theme{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 8px;align-items:center;font-size:14px}
+.theme label{color:var(--ink2)}
+.theme textarea{border:0;border-radius:8px;background:#fff;padding:7px 10px;width:100%;resize:vertical;min-height:40px;line-height:1.5;field-sizing:content}
+.linkb{border:0;background:none;color:var(--navy);cursor:pointer;font-weight:500;padding:6px 0;text-align:left}
+.linkb::before{content:"▸ "}.linkb[aria-expanded=true]::before{content:"▾ "}
+.castrow{display:flex;gap:8px;flex-wrap:wrap}
+.castrow label{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;padding:6px 10px;font-size:14px}
+.castrow select{border:0;background:#f2ece0;border-radius:6px;padding:5px 6px}
+.sec-note{font-size:13px;color:#8a4b00}
+.tone.hidden{display:none}
+.pstat{grid-column:2 / 4;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;background:#fff;border-radius:10px;padding:6px 10px}
+.pstat .ok{color:#1f6b3a;font-weight:700}.pstat .warn{color:#8a4b00}
+.pstat progress{width:120px;height:8px;accent-color:var(--navy)}
+#playNote{margin-top:10px;background:#fff4d6;border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+a.dl{display:inline-block;margin:6px 8px 0 0;font-weight:700;color:#a83222}
+@media (max-width:520px){.tone{grid-column:1 / 3}}
+</style>
+<style id="pvcss">
+.pv-sec{font-family:"Noto Serif TC",serif;font-weight:900;color:#22386b;margin:14px 0 6px;padding-bottom:4px;border-bottom:2px solid #22386b;font-size:15px}
+.pv-sec:first-child{margin-top:0}
+.pv-say,.pv-misc{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:8px;font-size:14px}
+.pv-misc{color:#55607a;font-size:13px}
+.pv-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;border-radius:10px;padding:8px;margin:6px 0;background:#f6f1e7;transition:.15s}
+.pv-q{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pv-num{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#22386b;color:#fff;font-weight:700;font-size:14px}
+.pv-play{border:1px solid #c9bda7;background:#fff;border-radius:6px;cursor:pointer;font-size:10px;width:28px;height:22px;color:#22386b}
+.pv-lines{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pv-line{display:flex;gap:8px;align-items:flex-start;padding:2px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
+.pv-chip{flex:none;font-size:11px;font-weight:700;color:#fff;border-radius:5px;padding:1px 6px;margin-top:2px;white-space:nowrap}
+.pv-chip.zh{background:#1f7a6d}.pv-chip.en{background:#22386b}.pv-chip.m{background:#2c6bc4}.pv-chip.f{background:#c24a78}.pv-chip.m2{background:#4a7425}.pv-chip.f2{background:#a8561a}.pv-chip.b{background:#0e7490}.pv-chip.g{background:#a21caf}.pv-chip.gp{background:#57534e}.pv-chip.gm{background:#7c4a9e}
+.pv-line.m,.pv-line.m2{padding-left:6px}.pv-line.f,.pv-line.f2,.pv-line.g,.pv-line.gm{padding-left:22px}
+.pv-warn{color:#c8412e;font-size:13px}
+.pv-active{background:#fff4d6!important;border-color:#d9a441!important;box-shadow:0 0 0 2px #f3d98f}
+.pv-line-active{background:#ffe7a3}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="stamp">英聽<br>錄音</div>
+  <div>
+    <h1>英聽考試錄音檔產生器</h1>
+    <p class="sub">上傳 Word／PDF／照片 → 整理成聽力稿 → 依國小英語學力檢測格式朗讀 → 匯出網頁或 MP3</p>
+  </div>
+</header>
+
+<main>
+<div class="col">
+  <section class="card">
+    <h2><span class="step">1</span>上傳考卷或聽力稿</h2>
+    <div class="tabs"><button class="on" data-tab="file">上傳檔案</button><button data-tab="paste">貼上文字</button></div>
+    <div id="tab-file">
+      <div class="drop" id="drop">
+        <div style="font-size:26px">📄 📕 📷</div>
+        <div><b>點這裡選檔</b>，或把檔案拖進來</div>
+        <div class="hint">支援 Word（.docx）、PDF、照片（可多張）。舊版 .doc 請先另存成 .docx</div>
+        <input type="file" id="fileIn" multiple accept=".docx,.pdf,.txt,image/*" hidden>
+      </div>
+      <div class="files" id="files"></div>
+    </div>
+    <div id="tab-paste" class="hidden">
+      <textarea id="pasteIn" style="width:100%;min-height:140px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fffefb" placeholder="把聽力稿文字直接貼在這裡（中英文都可以）"></textarea>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="btnParse">✨ 整理成聽力稿</button>
+      <span class="status" id="parseStatus" aria-live="polite"></span>
+    </div>
+    <div class="hint">文字一律照你的原稿，不改寫、不補句子、不修正錯字，只做分行和標示由誰念。<span id="privacy" class="hidden">檔案在你的瀏覽器裡讀取，不會上傳到伺服器。</span></div>
+    <div id="ownAI" class="hidden">
+      <button class="linkb" id="btnOwnAI" aria-expanded="false">照片辨識不準、或分得不對？改用你自己的 AI 整理</button>
+      <div class="note hidden" id="ownAIBox"><ol style="margin-top:0">
+        <li>按 <button class="btn sm" id="btnCopyPrompt">複製整理指令</button> <span class="status" id="copyStatus" aria-live="polite"></span></li>
+        <li>打開你平常用的 AI（Gemini、ChatGPT、Claude 都可以），貼上指令，並附上考卷照片或檔案。</li>
+        <li>把 AI 的回覆整段複製，貼到下方「聽力稿」框裡，蓋掉原本的內容。</li></ol></div>
+    </div>
+    <div class="note hidden" id="diffBox" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span>每個大題：幾人對話、主題</h2>
+    <div id="secs"></div>
+        <h2 style="margin-top:22px">聽力稿（可直接修改）</h2>
+    <textarea id="script" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="btnDemo">載入範例</button><button class="btn sm" id="btnEnding">在最後加上固定結束語</button></div>
+    <details class="fmt">
+      <summary>腳本寫法說明</summary>
+      <table>
+        <tr><td><code>@標題 …</code></td><td>測驗標題：開頭由中文旁白念出來，也是匯出的檔名</td></tr>
+        <tr><td><code>=== 第一大題：… | 2人：男、女</code></td><td>大題開始。<code>1人</code>／<code>2人</code>／<code>3人</code> 是幾人對話，冒號後面是由誰念（可省略）。用上方的按鈕選，會自動寫好</td></tr>
+        <tr><td><code>主題: English | 中文</code></td><td>大題主題，先念英文、再念中文</td></tr>
+        <tr><td><code>旁白: …</code></td><td>中文旁白（注意事項等）</td></tr>
+        <tr><td><code>Q1</code></td><td>題號。系統一律念「Number 1.」、「Number 2.」…，再把下面的內容念兩遍、留作答時間</td></tr>
+        <tr><td><code>英: …</code></td><td>英文配音員（同一位報題號的聲音）</td></tr>
+        <tr><td><code>男: …</code>／<code>女: …</code></td><td>對話中的男聲、女聲（男聲較低、女聲較高）</td></tr>
+        <tr><td><code>男2: …</code>／<code>女2: …</code></td><td>第二位男生／女生（例如兩個女生對話、或有小孩），用不同聲音區分</td></tr>
+        <tr><td><code>男孩:</code> <code>女孩:</code> <code>爺爺:</code> <code>奶奶:</code></td><td>其他角色聲音</td></tr>
+        <tr><td><code>提示音</code></td><td>播放「叮咚」提示音</td></tr>
+        <tr><td><code>停: 3</code></td><td>額外靜音 3 秒</td></tr>
+        <tr><td><code>// …</code></td><td>註解，不會念出來</td></tr>
+      </table>
+    </details>
+  </section>
+</div>
+
+<div class="col">
+  <section class="card player">
+    <h2><span class="step">3</span>試聽與播放</h2>
+    <div class="transport">
+      <button class="btn primary" id="btnPlay">▶ 從頭播放</button>
+      <button class="btn" id="btnPause" disabled>⏸ 暫停</button>
+      <button class="btn" id="btnStop" disabled>■ 停止</button>
+      <span class="hint" id="durEst"></span>
+    </div>
+    <div class="now"><div class="big" id="nowBig">—</div><div class="txt" id="nowTxt">按「從頭播放」開始，或在下方預覽點某題的 ▶ 從那題開始。</div></div>
+    <div id="playNote" class="hidden" aria-live="polite"></div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="meta"><span id="elapsed">0:00</span><span id="engineLabel"></span></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">4</span>聲音與節奏</h2>
+    <div class="row" id="engineRow" style="margin-bottom:10px">
+      <span class="hint">語音來源</span>
+      <div class="seg" id="engineSeg">
+        <button data-eng="claude">Claude 語音</button>
+        <button data-eng="browser">瀏覽器語音</button>
+      </div>
+    </div>
+    <div class="hint" id="engineNote" style="margin-bottom:8px"></div>
+    <div class="voices" id="voices"></div>
+    <div style="height:12px"></div>
+    <div class="grid2" id="settings"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">5</span>匯出</h2>
+    <div class="row">
+      <button class="btn primary" id="btnExport">⬇ 匯出播放網頁（.html）</button>
+      <button class="btn red hidden" id="btnDirect">⬇ 直接存成 MP3</button>
+      <button class="btn red hidden" id="btnRec">⏺ 錄製成 MP3</button>
+      <button class="btn" id="btnMp3Help">🎧 我要 MP3</button>
+      <button class="btn sm" id="btnCopy">複製聽力稿</button>
+    </div>
+    <div class="hint hidden" id="directHint" style="margin-top:6px"></div><div class="status" id="exportStatus" aria-live="polite"></div><div id="links"></div>
+    <div class="note hidden" id="mp3Help">
+      <div id="mp3Direct" class="hidden"><b>錄成 MP3 的步驟</b><ol><li>用電腦版 <b>Chrome 或 Edge</b>，先試聽，確認聲音都對。</li><li>按「⏺ 錄製成 MP3」，在跳出的視窗選<b>「整個畫面」</b>，並勾選<b>「同時分享系統音訊」</b>。</li><li>它會從頭播一遍並同步錄音，播完自動下載。錄製時請不要播放其他聲音。</li></ol><div class="hint">Windows 最穩定；Mac 若沒有「分享系統音訊」選項，可邊播放邊用 Audacity 錄音。平板和手機不能錄。</div></div>
+      <div id="mp3Via"><b>怎麼得到 MP3：</b>這個頁面在 Claude 裡是受保護的視窗，不能錄音、也不能直接存 MP3，所以錄音功能放在匯出的網頁裡：
+      <ol>
+        <li>按「匯出播放網頁」，下載 .html 檔。</li>
+        <li>用電腦版 <b>Chrome 或 Edge</b> 打開它，挑好四個聲音。</li>
+        <li>按「⏺ 錄製成 MP3」，在跳出的視窗選 <b>「整個畫面」</b>，並勾選 <b>「同時分享系統音訊」</b>。</li>
+        <li>它會從頭到尾播一遍並同步錄音，結束後自動下載 MP3。錄製期間請不要播放其他聲音。</li>
+      </ol>
+      <div class="hint" style="margin-top:6px">匯出的網頁使用電腦內建的語音（Windows 的 Microsoft 語音、Chrome 的 Google 語音），音色會和 Claude 語音不同。Windows 最穩定；Mac 若沒有「分享系統音訊」選項，可邊播放邊用 Audacity 等軟體錄音。</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>預覽</h2>
+    <div class="preview" id="preview"></div>
+  </section>
+</div>
+</main>
+<footer>Design by Ray Chen／陳耿睿</footer>
+
+<!-- ============ CORE（本頁與匯出網頁共用） ============ -->
+<script id="core">
+const ROLES=['zh','en','m','f','m2','f2','b','g','gp','gm'];
+const ROLE_NAME={zh:'旁白',en:'英文',m:'男聲',f:'女聲',m2:'男聲二',f2:'女聲二',b:'男孩',g:'女孩',gp:'爺爺',gm:'奶奶'};
+const ROLE_FALLBACK={m2:'m',f2:'f',b:'m',g:'f',gp:'m',gm:'f'};
+const ROLE_MAP={'旁白':'zh','中文':'zh','中':'zh','英文':'en','英':'en','報題':'en','報':'en','R':'en','男':'m','男聲':'m','M':'m','女':'f','女聲':'f','F':'f','男2':'m2','男二':'m2','男聲二':'m2','M2':'m2','女2':'f2','女二':'f2','女聲二':'f2','F2':'f2','男孩':'b','女孩':'g','爺爺':'gp','奶奶':'gm'};
+/* 寫回聽力稿時用的短代號 */
+const ROLE_TAG={zh:'旁白',en:'英',m:'男',f:'女',m2:'男2',f2:'女2',b:'男孩',g:'女孩',gp:'爺爺',gm:'奶奶'};
+const SPEAKER_RE=/^(旁白|中文|中|英文|英|報題|報|男孩|女孩|爺爺|奶奶|男聲二|女聲二|男2|男二|女2|女二|M2|F2|男聲|女聲|男|女|M|F|R)\s*[:：]\s*(.+)$/;
+const SPEAK_ROLES=['m','f','m2','f2','b','g','gp','gm'];
+const CAST_ROLES=['en'].concat(SPEAK_ROLES);
+const DEFAULT_CAST={1:['en'],2:['m','f'],3:['m','f','g']};
+/* 音色區分：pitch 只對瀏覽器語音有效；rate 是在英文語速上再乘的倍數 */
+const DEFAULT_TONE={zh:{pitch:1,rate:1},en:{pitch:1,rate:1},m:{pitch:0.8,rate:0.96},f:{pitch:1.2,rate:1},m2:{pitch:1,rate:1.06},f2:{pitch:1.05,rate:0.94},b:{pitch:1.35,rate:1.06},g:{pitch:1.6,rate:1.04},gp:{pitch:0.6,rate:0.86},gm:{pitch:0.88,rate:0.86}};
+const DEFAULT_SETTINGS={repeats:2,afterNum:1,betweenLines:0.6,gapSingle:1.5,gapDialogue:2,answer:5,sayTitle:true,themeMode:'en-zh',themeGap:0.8,afterZh:1.2,afterLine:0.8,startBeep:false,rateEn:0.85,rateZh:1};
+function toneOf(S,role){const t=(S.tone&&S.tone[role])||DEFAULT_TONE[role]||{pitch:1,rate:1};return{pitch:+t.pitch||1,rate:+t.rate||1};}
+function escH(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function hasCJK(s){return /[\u3400-\u9fff]/.test(s);}
+function parseScript(src){
+  const out={title:'',blocks:[]};let section=null,item=null,m,ln=-1;
+  for(const raw of String(src||'').replace(/\r/g,'').split('\n')){
+    const line=raw.trim();ln++;
+    if(!line||line.startsWith('//')||line.startsWith('#')||line.startsWith('```'))continue;
+    if((m=line.match(/^@標題[:：\s]\s*(.*)$/))){out.title=m[1].trim();continue;}
+    if(/^={2,}/.test(line)){
+      item=null;const fs=line.replace(/^=+\s*/,'').split(/\s*[|｜]\s*/);
+      const name=(fs.shift()||'').trim();let people=0,cast=null,mode=/對話|dialog/i.test(name)?'dialogue':'single';const rest=[];
+      fs.forEach(f=>{const pm=f.match(/^([123一二兩三])\s*人(?:對話)?\s*(?:[:：]\s*(.*))?$/);
+        if(pm){people={'一':1,'二':2,'兩':2,'三':3}[pm[1]]||+pm[1];
+          if(pm[2]){const c=pm[2].split(/[、,，\s]+/).map(x=>ROLE_MAP[x]).filter(r=>CAST_ROLES.includes(r));if(c.length)cast=c;}}
+        else{if(/對話|dialog/i.test(f))mode='dialogue';if(f.trim())rest.push(f.trim());}});
+      section={t:'section',name,mode,people,cast,ln,rest,theme:null,items:[]};out.blocks.push(section);continue;}
+    if((m=line.match(/^主題\s*[:：]\s*(.*)$/))){
+      item=null;const ps=m[1].split(/\s*[|｜]\s*/);let en='',zh='';
+      ps.forEach(x=>{if(!x)return;if(hasCJK(x))zh=zh?zh+x:x;else en=en?en+' '+x:x;});
+      const th={t:'theme',en,zh,ln};if(section&&!section.theme)section.theme=th;out.blocks.push(th);continue;}
+    if((m=line.match(/^(?:Q|q|第)\s*(\d+)\s*題?\s*[.、:：)）]?\s*(.*)$/))){
+      item={t:'item',num:m[1],mode:section?section.mode:'single',lines:[]};out.blocks.push(item);if(section)section.items.push(item);
+      if(m[2])pushLine(m[2]);continue;}
+    if((m=line.match(/^停\s*[:：]?\s*([\d.]+)\s*秒?$/))){out.blocks.push({t:'pause',sec:parseFloat(m[1])||1});continue;}
+    if(/^(提示音|叮咚|\[?beep\]?)$/i.test(line)){item=null;out.blocks.push({t:'beep'});continue;}
+    pushLine(line);
+  }
+  function pushLine(line){
+    let role,text,mm=line.match(SPEAKER_RE);
+    if(mm){role=ROLE_MAP[mm[1]];text=mm[2].trim();}else{text=line;role=hasCJK(line)?'zh':'en';}
+    if(item&&role!=='zh')item.lines.push({role,text});
+    else{ if(role==='zh')item=null; const sb={t:'say',role,text,ln};out.blocks.push(sb);
+      if(role==='zh'&&section&&!section.items.length&&!section.intro)section.intro=sb; }
+  }
+  out.blocks.forEach(b=>{if(b.t==='section'){b.auto=detectPeople(b);if(b.people)applyCast(b);}});
+  return out;
+}
+const isAsk=l=>l.role==='en'&&/^(question\b|q\s*[:：])/i.test(l.text);
+/* 題目中的「說話台詞」：有角色台詞就取角色台詞；整題都是「英」時，排除 Question: 提問 */
+function talkLines(it){const d=it.lines.filter(l=>l.role!=='en');return d.length?d:it.lines.filter(l=>!isAsk(l));}
+function detectPeople(sec){let n=1;sec.items.forEach(it=>{n=Math.max(n,new Set(talkLines(it).map(l=>l.role)).size);});return Math.min(3,n);}
+/* 選幾人對話時預設由誰念：優先沿用原稿出現的角色，不夠再補 */
+function suggestCast(sec,n){
+  const c=[];if(n===1)return DEFAULT_CAST[1].slice();
+  sec.items.forEach(it=>it.lines.forEach(l=>{const r=l.src||l.role;if(r!=='en'&&!c.includes(r)&&c.length<n)c.push(r);}));
+  DEFAULT_CAST[3].concat(SPEAK_ROLES).forEach(r=>{if(c.length<n&&!c.includes(r))c.push(r);});
+  return c;
+}
+/* 依「幾人對話」重新分配聲音；不改聽力稿原文，隨時可以切換 */
+function applyCast(sec){
+  const n=sec.people;const cast=(sec.cast||suggestCast(sec,n)).slice(0,n);
+  DEFAULT_CAST[3].concat(SPEAK_ROLES).forEach(r=>{if(cast.length<n&&!cast.includes(r))cast.push(r);});
+  sec.cast=cast;sec.short=0;
+  sec.items.forEach((it,ii)=>{
+    const tl=talkLines(it);tl.forEach(l=>{l.src=l.role;});
+    if(!tl.length)return;
+    if(n===1){tl.forEach(l=>l.role=cast[0]);return;}
+    if(tl.length===1){tl[0].role=cast[ii%n];return;}
+    const map={};const uniq=[...new Set(tl.map(l=>l.src))];
+    uniq.forEach(r=>{if(cast.includes(r))map[r]=r;});
+    uniq.forEach(r=>{if(!map[r]){const free=cast.find(c=>!Object.values(map).includes(c));if(free)map[r]=free;}});
+    let prev=null;
+    tl.forEach(l=>{l.role=map[l.src]||cast.find(c=>c!==prev);prev=l.role;});
+    if(uniq.length===1&&n>1)tl.forEach((l,i)=>{l.role=cast[i%n];});
+    /* 人數不夠時，從台詞較多的人那裡撥最後一句給還沒說話的人 */
+    cast.forEach(c=>{if(tl.some(l=>l.role===c))return;
+      const cnt={};tl.forEach(l=>cnt[l.role]=(cnt[l.role]||0)+1);
+      for(let i=tl.length-1;i>0;i--){if(cnt[tl[i].role]>1){tl[i].role=c;return;}}});
+    if(new Set(tl.map(l=>l.role)).size<n)sec.short++;
+  });
+}
+function splitTitle(t){
+  t=String(t).trim();if(!hasCJK(t))return{en:t,zh:''};
+  const m=t.match(/^([A-Za-z][^\u3400-\u9fff]*?[A-Za-z.!?)])\s*([\u3400-\u9fff（(【「].*)$/)||t.match(/^(.*?[\u3400-\u9fff）)】」])\s*([A-Za-z][^\u3400-\u9fff]*)$/);
+  if(m){const a=m[1].trim(),b=m[2].trim();const en=hasCJK(a)?b:a,zh=hasCJK(a)?a:b;if(en.split(/\s+/).length>=2)return{en,zh};}
+  return{en:'',zh:t};
+}
+function buildTimeline(parsed,S){
+  const ev=[];const P=(s,bi)=>{if(s>0)ev.push({k:'pause',ms:s*1000,bi});};
+  if(S.startBeep){ev.push({k:'beep'});P(1);}
+  if(parsed.title&&S.sayTitle!==false){
+    /* 標題照原稿：中文由旁白念；若同時有英文標題，英文在前、中文在後 */
+    const t=splitTitle(parsed.title);const o=S.themeMode||'en-zh';
+    const seq=(o==='zh'?['zh']:o==='en'?['en']:['en','zh']).filter(r=>t[r]);
+    (seq.length?seq:['zh','en'].filter(r=>t[r])).forEach((r,i)=>{if(i)P(S.themeGap,-1);ev.push({k:'say',role:r,text:t[r],bi:-1,tl:r});});
+    P(S.afterZh,-1);}
+  parsed.blocks.forEach((b,bi)=>{
+    if(b.t==='section')ev.push({k:'mark',bi,label:b.name});
+    else if(b.t==='theme'){const o=S.themeMode||'en-zh';const seq=(o==='zh'?['zh']:o==='en'?['en']:['en','zh']).filter(r=>b[r]);
+      (seq.length?seq:['en','zh'].filter(r=>b[r])).forEach((r,i)=>{if(i)P(S.themeGap,bi);ev.push({k:'say',role:r,text:b[r],bi,tl:r});});P(S.afterZh,bi);}
+    else if(b.t==='say'){ev.push({k:'say',role:b.role,text:b.text,bi});P(b.role==='zh'?S.afterZh:S.afterLine,bi);}
+    else if(b.t==='pause')ev.push({k:'pause',ms:b.sec*1000,bi,label:'靜音'});
+    else if(b.t==='beep'){ev.push({k:'beep',bi});P(0.6,bi);}
+    else if(b.t==='item'){
+      if(!b.lines.length)return;
+      const dlg=b.mode==='dialogue'||b.lines.some(l=>SPEAK_ROLES.includes(l.role)&&b.lines.length>1);
+      ev.push({k:'say',role:'en',text:`Number ${b.num}.`,bi,num:b.num,phase:'num'});P(S.afterNum,bi);
+      for(let r=0;r<S.repeats;r++){
+        b.lines.forEach((l,li)=>{ev.push({k:'say',role:l.role,text:l.text,bi,li,num:b.num,rep:r});if(li<b.lines.length-1)P(S.betweenLines,bi);});
+        if(r<S.repeats-1)ev.push({k:'pause',ms:(dlg?S.gapDialogue:S.gapSingle)*1000,bi,num:b.num,label:'兩遍之間停頓'});
+      }
+      ev.push({k:'pause',ms:S.answer*1000,bi,num:b.num,label:'作答時間'});
+    }
+  });
+  return ev;
+}
+function estMs(e,S){
+  if(e.k==='pause')return e.ms; if(e.k==='beep')return 1000; if(e.k!=='say')return 0;
+  if(e.role==='zh')return (e.text.length/4.6)*1000/(S.rateZh||1)+300;
+  const w=e.text.split(/\s+/).filter(Boolean).length;return (w/2.4)*1000/((S.rateEn||1)*toneOf(S,e.role).rate)+400;
+}
+function fmtTime(ms){const s=Math.max(0,Math.round(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+let _ac=null;function getAC(){if(!_ac){_ac=new (window.AudioContext||window.webkitAudioContext)();}if(_ac.state==='suspended')_ac.resume();return _ac;}
+function beep(){return new Promise(res=>{try{const ac=getAC();const t0=ac.currentTime+0.03;[[988,0],[784,0.34]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0+d);g.gain.linearRampToValueAtTime(0.35,t0+d+0.02);g.gain.exponentialRampToValueAtTime(0.0008,t0+d+0.6);o.connect(g).connect(ac.destination);o.start(t0+d);o.stop(t0+d+0.65);});}catch(e){}setTimeout(res,1050);});}
+/* ---- 瀏覽器語音 ---- */
+function listBrowserVoices(){try{return speechSynthesis.getVoices()||[];}catch(e){return[];}}
+function browserVoicesReady(){return new Promise(res=>{const v=listBrowserVoices();if(v.length)return res(v);let done=false;try{speechSynthesis.onvoiceschanged=()=>{if(!done){done=true;res(listBrowserVoices());}};}catch(e){}setTimeout(()=>{if(!done){done=true;res(listBrowserVoices());}},1800);});}
+const F_RE=/female|Zira|Aria|Jenny|Samantha|Google US English|Google UK English Female|\bAva|Allison|Susan|Michelle|Emma|\bAna|Victoria|Karen|Joanna|Salli|Libby|Sonia|Natasha|Moira|Tessa|Fiona|Maisie|Clara|Neerja|Heera|Hazel|Catherine|Linda|Emily|Molly|Leah|Luna|Yan\b|Rosa|Asilia|Ezinne|Imani|Kathy|Nicky|Serena|Kate|Flo\b|Shelley|Sandy|Grandma|HsiaoChen|HsiaoYu|Hanhan|Yating|Xiaoxiao|Xiaoyi|HiuGaai|HiuMaan|Meijia|Mei-Jia|Tingting|Sinji/i;
+const M_RE=/\bmale|David|\bGuy|Mark\b|\bAlex\b|Daniel|\bFred|Aaron|\bTom\b|Andrew|Brian|Christopher|Eric|Roger|Steffan|Davis|Ryan|Thomas|Matthew|Joey|Justin|Google UK English Male|William|Liam|Connor|Mitchell|Prabhat|Ravi|George|James|Richard|Sean|Wayne|Luke|Abeo|Chilemba|Elimu|Oliver|Arthur|Rishi|Gordon|Lee\b|Ralph|Reed|Rocko|Eddy|Grandpa|YunJhe|Zhiwei|Yunxi|Yunyang|Yunjian|WanLung/i;
+function voiceSex(v){return /female/i.test(v.name)?'f':M_RE.test(v.name)?'m':F_RE.test(v.name)?'f':'';}
+/* 怪聲音（mac 的 Bells、Zarvox…）不放進自動分配 */
+const NOVELTY=/Bells|Zarvox|Trinoids|Whisper|Wobble|Bubbles|Boing|Cellos|Organ|Jester|Bahh|Albert|Bad News|Good News|Superstar|Junior|Hysterical|Deranged|Pipe/i;
+function voiceRank(v){return (/natural|premium|enhanced|online/i.test(v.name)?0:4)+(/^en[-_]US/i.test(v.lang)?0:/^en[-_](GB|CA)/i.test(v.lang)?1:2);}
+function defaultBrowserVoices(vs){
+  const zhL=vs.filter(v=>/^(zh|cmn)/i.test(v.lang)).sort((a,b)=>{const s=v=>(/zh[-_]TW/i.test(v.lang)?0:10)+(voiceSex(v)==='f'?0:1)+(/natural|online/i.test(v.name)?0:2);return s(a)-s(b);});
+  const en=vs.filter(v=>/^en/i.test(v.lang)&&!NOVELTY.test(v.name)).map((v,i)=>[v,i]).sort((a,b)=>voiceRank(a[0])-voiceRank(b[0])||a[1]-b[1]).map(x=>x[0]);
+  const F=en.filter(v=>voiceSex(v)==='f'),M=en.filter(v=>voiceSex(v)==='m'),X=en.filter(v=>!voiceSex(v));
+  const FF=F.length?F:X.length?X:en,MM=M.length?M:X.length?X:en;
+  const kid=F.find(v=>/\bAna\b|Maisie|AnaNeural/i.test(v.name)),gma=F.find(v=>/Grandma/i.test(v.name)),gpa=M.find(v=>/Grandpa/i.test(v.name));
+  const f=FF.filter(v=>v!==kid&&v!==gma),m=MM.filter(v=>v!==gpa);const at=(a,i,all)=>{const L=a.length?a:all;return L[i%Math.max(1,L.length)];};
+  const u=v=>v&&v.voiceURI;
+  return {zh:u(zhL[0]),en:u(at(f,0,FF)),m:u(at(m,0,MM)),f:u(at(f,1,FF)),m2:u(at(m,1,MM)),f2:u(at(f,2,FF)),b:u(at(m,2,MM)),g:u(kid||at(f,3,FF)),gp:u(gpa||at(m,3,MM)),gm:u(gma||at(f,4,FF))};
+}
+const ACCENT={US:'美式',GB:'英式',AU:'澳洲',CA:'加拿大',IN:'印度',IE:'愛爾蘭',NZ:'紐西蘭',ZA:'南非',SG:'新加坡',HK:'香港',PH:'菲律賓',KE:'肯亞',NG:'奈及利亞',TZ:'坦尚尼亞',SCOTLAND:'蘇格蘭'};
+function voiceShort(v){return v.name.replace(/^(Microsoft|Google)\s+/i,'').replace(/\s*Online\s*\(Natural\)/i,'').replace(/\s+-\s+.*$/,'').trim()||v.name;}
+function voiceOptions(vs,role,extra){
+  const zh=role==='zh';const re=zh?/^(zh|cmn|yue)/i:/^en/i;const G=new Map();
+  vs.filter(v=>re.test(v.lang)).sort((a,b)=>voiceRank(a)-voiceRank(b)).forEach(v=>{
+    const rg=(v.lang.split(/[-_]/).pop()||'').toUpperCase();const sx=voiceSex(v);
+    const k=(zh?({TW:'台灣',CN:'中國',HK:'粵語'}[rg]||v.lang):(ACCENT[rg]||'其他')+'英語')+(sx==='m'?'・男':sx==='f'?'・女':'');
+    if(!G.has(k))G.set(k,[]);G.get(k).push(v);});
+  if(!G.size&&vs.length)G.set('全部',vs);
+  return (extra||'')+[...G].map(([k,l])=>`<optgroup label="${escH(k)}">${l.map(v=>`<option value="${escH(v.voiceURI)}">${escH(voiceShort(v))}${/natural/i.test(v.name)?'（自然）':''}</option>`).join('')}</optgroup>`).join('');
+}
+/* ---- 語音引擎 ---- */
+function makeBrowserEngine(getCfg){
+  let cur=null;
+  return{name:'browser',
+    say(role,text,uri){return new Promise(res=>{const cfg=getCfg();const u=new SpeechSynthesisUtterance(text);const vs=listBrowserVoices();
+      const want=uri||cfg.bv[role]||cfg.bv[ROLE_FALLBACK[role]];const v=vs.find(x=>x.voiceURI===want);
+      if(v){u.voice=v;u.lang=v.lang;}else u.lang=role==='zh'?'zh-TW':'en-US';
+      const tn=toneOf(cfg,role);
+      u.rate=Math.min(2,Math.max(0.5,(role==='zh'?cfg.rateZh:cfg.rateEn)*tn.rate));
+      u.pitch=Math.min(2,Math.max(0,tn.pitch));
+      let ended=false;const fin=()=>{if(!ended){ended=true;clearTimeout(to);res();}};
+      u.onend=fin;u.onerror=fin;cur=u;
+      const to=setTimeout(fin,Math.max(8000,text.length*400));
+      speechSynthesis.speak(u);});},
+    stop(){try{speechSynthesis.cancel();speechSynthesis.resume();}catch(e){}},
+    pause(){try{speechSynthesis.pause();}catch(e){}},resume(){try{speechSynthesis.resume();}catch(e){}}};
+}
+/* ---- 播放器 ---- */
+function makePlayer(engine,hooks){
+  const p={running:false,paused:false,stopped:false};
+  const sleep=ms=>new Promise(res=>{let left=ms,last=performance.now();const tick=()=>{if(p.stopped)return res();const now=performance.now();if(!p.paused)left-=now-last;last=now;if(left<=0)return res();setTimeout(tick,50);};tick();});
+  const waitUnpaused=()=>new Promise(res=>{const t=()=>{if(p.stopped||!p.paused)return res();setTimeout(t,80);};t();});
+  p.play=async(ev,startIdx=0)=>{p.running=true;p.stopped=false;p.paused=false;
+    for(let i=startIdx;i<ev.length;i++){
+      if(p.stopped)break;await waitUnpaused();if(p.stopped)break;
+      const e=ev[i];hooks.onEvent&&hooks.onEvent(e,i);
+      if(e.k==='say'){try{await engine.say(e.role,e.text);}catch(err){if(!p.stopped&&hooks.onError)hooks.onError(err);}}
+      else if(e.k==='pause')await sleep(e.ms);
+      else if(e.k==='beep')await beep();
+    }
+    p.running=false;hooks.onDone&&hooks.onDone(!p.stopped);};
+  p.stop=()=>{p.stopped=true;p.paused=false;engine.stop();};
+  p.pause=()=>{p.paused=true;engine.pause&&engine.pause();};
+  p.resume=()=>{p.paused=false;engine.resume&&engine.resume();};
+  p.sleep=sleep;
+  return p;
+}
+/* ---- 錄成 MP3 ---- */
+function loadLame(){return new Promise(res=>{if(window.lamejs)return res(true);const urls=['https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js','https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js','https://unpkg.com/lamejs@1.2.1/lame.min.js'];let i=0;const next=()=>{if(i>=urls.length)return res(false);const s=document.createElement('script');s.src=urls[i++];s.onload=()=>res(!!window.lamejs);s.onerror=next;document.head.appendChild(s);};next();});}
+function toMp3(f32,sr){const enc=new lamejs.Mp3Encoder(1,sr,128);const n=f32.length,i16=new Int16Array(n);for(let i=0;i<n;i++){const v=Math.max(-1,Math.min(1,f32[i]));i16[i]=v<0?v*0x8000:v*0x7fff;}const out=[];for(let i=0;i<n;i+=1152){const b=enc.encodeBuffer(i16.subarray(i,i+1152));if(b.length)out.push(new Uint8Array(b));}const e=enc.flush();if(e.length)out.push(new Uint8Array(e));return new Blob(out,{type:'audio/mpeg'});}
+function toWav(f32,sr){const n=f32.length,buf=new ArrayBuffer(44+n*2),dv=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));};w(0,'RIFF');dv.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*2,true);for(let i=0;i<n;i++){const v=Math.max(-1,Math.min(1,f32[i]));dv.setInt16(44+i*2,v<0?v*0x8000:v*0x7fff,true);}return new Blob([buf],{type:'audio/wav'});}
+function offer(blob,name,links){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.className='dl';a.textContent='⬇ '+name;links.appendChild(a);try{a.click();}catch(e){}}
+async function recordMp3({title,status,links,run,setUI}){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){status('這個瀏覽器不能錄製，請用電腦版 Chrome 或 Edge。',true);return;}
+  getAC();status('請在跳出的視窗選「整個畫面」，並勾選「同時分享系統音訊」…');
+  const lameP=loadLame();
+  let stream;try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include'});}catch(e){status('已取消錄製。',true);return;}
+  const at=stream.getAudioTracks();
+  if(!at.length){stream.getTracks().forEach(t=>t.stop());status('沒有收到聲音：請重來，選「整個畫面」並勾選「同時分享系統音訊」。',true);return;}
+  const ac=new AudioContext();const src=ac.createMediaStreamSource(new MediaStream(at));const proc=ac.createScriptProcessor(4096,2,1);const chunks=[];let rec=true;
+  proc.onaudioprocess=e=>{if(!rec)return;const ib=e.inputBuffer;const a=ib.getChannelData(0);if(ib.numberOfChannels>1){const b=ib.getChannelData(1),m=new Float32Array(a.length);for(let i=0;i<a.length;i++)m[i]=(a[i]+b[i])/2;chunks.push(m);}else chunks.push(new Float32Array(a));};
+  const mute=ac.createGain();mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(ac.destination);
+  links.innerHTML='';setUI(true);status('🔴 錄音中…請不要播放其他聲音。');
+  await new Promise(r=>setTimeout(r,800));
+  const ok=await run();
+  await new Promise(r=>setTimeout(r,1200));
+  rec=false;stream.getTracks().forEach(t=>t.stop());try{proc.disconnect();src.disconnect();}catch(e){}
+  setUI(false);
+  let len=0;chunks.forEach(c=>len+=c.length);const all=new Float32Array(len);let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length;});
+  let peak=0;for(let i=0;i<all.length;i+=50)peak=Math.max(peak,Math.abs(all[i]));
+  const sr=ac.sampleRate;ac.close();
+  if(!ok){status('錄製已停止，未產生檔案。',true);return;}
+  if(peak<0.003){status('錄到的是一片靜音：可能沒勾「分享系統音訊」，或選成了「分頁」。請重來一次。',true);return;}
+  status('轉檔中…');
+  const has=await lameP;const base=title.replace(/[\\/:*?"<>|]/g,'_');
+  if(has){offer(toMp3(all,sr),base+'.mp3',links);status('完成！MP3 已下載（若沒有自動下載，請點下方連結）。');}
+  else{offer(toWav(all,sr),base+'.wav',links);status('無法載入 MP3 轉檔程式（可能沒有網路），已改存成 WAV。',true);}
+}
+/* ---- 預覽 ---- */
+function chipH(role){return `<span class="pv-chip ${role}">${ROLE_NAME[role]}</span>`;}
+function renderPreview(el,parsed,onPlayFrom){
+  el.innerHTML='';const map=new Map();
+  if(parsed.title){const t=splitTitle(parsed.title);const d=document.createElement('div');d.className='pv-say';d.style.fontWeight='700';
+    d.innerHTML=`<div class="pv-lines">${['en','zh'].filter(r=>t[r]).map(r=>`<div class="pv-line" data-li="${r}">${chipH(r)}<span>${escH(t[r])}</span></div>`).join('')}</div>`;el.appendChild(d);map.set(-1,d);}
+  parsed.blocks.forEach((b,bi)=>{const d=document.createElement('div');d.dataset.bi=bi;
+    if(b.t==='section'){d.className='pv-sec';d.textContent=(b.name||'（未命名大題）')+(b.items.length?`　${b.people||b.auto} 人`:'');}
+    else if(b.t==='theme'){d.className='pv-say';d.innerHTML=`<div class="pv-lines">${['en','zh'].filter(r=>b[r]).map(r=>`<div class="pv-line" data-li="${r}">${chipH(r)}<span>${escH(b[r])}</span></div>`).join('')}</div>`;}
+    else if(b.t==='say'){d.className='pv-say';d.innerHTML=chipH(b.role)+`<span>${escH(b.text)}</span>`;}
+    else if(b.t==='pause'){d.className='pv-misc';d.textContent=`⏱ 靜音 ${b.sec} 秒`;}
+    else if(b.t==='beep'){d.className='pv-misc';d.textContent='🔔 提示音';}
+    else if(b.t==='item'){d.className='pv-item';
+      d.innerHTML=`<div class="pv-q"><span class="pv-num">${escH(b.num)}</span>${onPlayFrom?'<button class="pv-play" title="從這題開始播放">▶</button>':''}</div><div class="pv-lines">${b.lines.map((l,li)=>`<div class="pv-line ${l.role}" data-li="${li}">${chipH(l.role)}<span>${escH(l.text)}</span></div>`).join('')||'<div class="pv-warn">（這題沒有要念的內容，會略過）</div>'}</div>`;
+      if(onPlayFrom)d.querySelector('.pv-play').onclick=()=>onPlayFrom(bi);}
+    el.appendChild(d);map.set(bi,d);});
+  if(!parsed.blocks.length&&!parsed.title)el.innerHTML='<div class="pv-misc">（聽力稿是空的）</div>';
+  return map;
+}
+function highlightPreview(root,map,e){
+  root.querySelectorAll('.pv-active').forEach(x=>x.classList.remove('pv-active'));
+  root.querySelectorAll('.pv-line-active').forEach(x=>x.classList.remove('pv-line-active'));
+  if(!e||e.bi==null)return;const d=map.get(e.bi);if(!d)return;d.classList.add('pv-active');
+  const li=e.li!=null?e.li:e.tl;if(li!=null){const l=d.querySelector(`[data-li="${li}"]`);l&&l.classList.add('pv-line-active');}
+  const r=root.getBoundingClientRect(),dr=d.getBoundingClientRect();
+  if(dr.top<r.top||dr.bottom>r.bottom)root.scrollTop+=dr.top-r.top-r.height/3;
+}
+function describeEvent(e,S){
+  if(e.k==='mark')return{big:'—',txt:e.label};
+  if(e.k==='beep')return{big:'🔔',txt:'提示音'};
+  if(e.num!=null){
+    if(e.phase==='num')return{big:'Q'+e.num,txt:'報題號：'+e.text};
+    if(e.k==='say')return{big:'Q'+e.num,txt:`第 ${e.rep+1} 遍・${ROLE_NAME[e.role]}：${e.text}`};
+    if(e.k==='pause')return{big:'Q'+e.num,txt:`${e.label||'停頓'}（${Math.round(e.ms/100)/10} 秒）`};
+  }
+  if(e.k==='say')return{big:ROLE_NAME[e.role],txt:e.text};
+  if(e.k==='pause')return{big:'⏱',txt:`${e.label||'停頓'}（${Math.round(e.ms/100)/10} 秒）`};
+  return{big:'—',txt:''};
+}
+</script>
+
+<!-- ============ 匯出網頁的程式（本頁不執行） ============ -->
+<script type="text/plain" id="exportCss">
+:root{--paper:#f6f1e7;--ink:#1d2a44;--ink2:#55607a;--line:#e3dacb;--navy:#22386b;--red:#c8412e;--gold:#d9a441}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 40px}
+h1{font-size:26px;margin:0 0 4px}.sub{color:var(--ink2);font-size:14px;margin:0 0 16px}
+.card{background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:9px 16px;cursor:pointer;font-size:15px;font-weight:500}
+.btn.primary{background:var(--navy);color:#fff}.btn.red{background:var(--red);border-color:var(--red);color:#fff}.btn:disabled{opacity:.45;cursor:not-allowed}
+.now{margin-top:10px;background:#1d2a44;color:#f6f1e7;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;min-height:50px}
+.now .big{font-size:20px;font-weight:900;color:var(--gold);min-width:70px}
+.bar{height:6px;background:#e7dfd0;border-radius:4px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22386b,#c8412e)}
+.meta{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:4px}
+.vrow{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.tone{grid-column:2 / 4;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}.tone label{display:flex;align-items:center;gap:6px}.tone input{width:110px}
+select,input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff;min-width:0}
+.note{background:#fff7e3;border:1px solid #efd9a3;border-radius:10px;padding:10px 12px;font-size:14px}.note ol{margin:6px 0 0;padding-left:20px}
+.status{font-size:14px;margin-top:8px;color:var(--ink2)}.status.err{color:var(--red)}
+.preview{max-height:60vh;overflow:auto}
+.card,.note{border:0}.btn{border:0;background:#e6ebf6}.vrow{border:0;background:#f8f4ea;border-radius:12px;padding:10px 12px}select{border:0}
+a.dl{display:inline-block;margin:6px 8px 0 0;font-weight:700;color:var(--red)}
+</script>
+<script type="text/plain" id="exportApp">
+(function(){
+const S=Object.assign({},DEFAULT_SETTINGS,DATA.settings||{});
+const parsed=parseScript(DATA.src);
+const title=parsed.title||DATA.title||'英語聽力測驗';
+document.title=title;
+document.getElementById('ttl').textContent=title;
+const $=id=>document.getElementById(id);
+const pv=$('preview');let pvMap=renderPreview(pv,parsed,null);
+S.tone=Object.assign(JSON.parse(JSON.stringify(DEFAULT_TONE)),S.tone||{});
+const cfg={bv:{},rateEn:S.rateEn,rateZh:S.rateZh,tone:S.tone};
+const engine=makeBrowserEngine(()=>cfg);
+const ev=buildTimeline(parsed,S);const est=ev.map(e=>estMs(e,S));const total=est.reduce((a,b)=>a+b,0);
+$('dur').textContent='預估長度約 '+fmtTime(total);
+const SAMPLE={zh:'現在開始進行英語聽力測驗。',en:'Number 1. I have two black cats.',m:'Hi, Amy. Where are you going?',f:"I'm going to the library.",m2:"Hi, I'm Ben. Can I play with you?",f2:"Sure! Let's go together."};
+const used=new Set(['zh','en']);parsed.blocks.forEach(b=>b.t==='item'&&b.lines.forEach(l=>used.add(l.role)));
+Object.assign(SAMPLE,{b:"Look! I have a new bike.",g:"Mom, can I have some milk?",gp:"Good morning, my dear.",gm:"Would you like some cookies?"});
+browserVoicesReady().then(vs=>{
+  const def=defaultBrowserVoices(vs);const box=$('voices');box.innerHTML='';
+  ROLES.forEach(r=>{
+    const want=(DATA.voiceNames||{})[r];const pre=vs.find(v=>v.name===want);
+    cfg.bv[r]=(pre&&pre.voiceURI)||def[r];
+    if(!used.has(r))return;
+    const row=document.createElement('div');row.className='vrow';
+    const tn=toneOf(S,r);
+    row.innerHTML=`<b><span class="pv-chip ${r}">${ROLE_NAME[r]}</span></b><select>${voiceOptions(vs,r)}</select><button class="btn">試聽</button>
+      <div class="tone"><label>音高 <input type="range" min="0.5" max="1.8" step="0.05" data-t="pitch" value="${tn.pitch}"><output>${tn.pitch.toFixed(2)}</output></label><label>速度 <input type="range" min="0.8" max="1.25" step="0.02" data-t="rate" value="${tn.rate}"><output>×${tn.rate.toFixed(2)}</output></label></div>`;
+    row.querySelectorAll('input[type=range]').forEach(inp=>inp.oninput=()=>{const k=inp.dataset.t,v=parseFloat(inp.value);S.tone[r]=Object.assign({},toneOf(S,r),{[k]:v});inp.nextElementSibling.textContent=k==='rate'?'×'+v.toFixed(2):v.toFixed(2);});
+    const sel=row.querySelector('select');sel.value=cfg.bv[r]||'';sel.onchange=()=>cfg.bv[r]=sel.value;
+    row.querySelector('button').onclick=()=>{engine.stop();engine.say(r,SAMPLE[r]);};
+    box.appendChild(row);});
+  if(!vs.length)box.innerHTML='<div class="status err">這個瀏覽器沒有可用的語音。請改用電腦版 Chrome 或 Edge。</div>';
+});
+const rate=$('rateEn');rate.value=S.rateEn;rate.oninput=()=>{cfg.rateEn=parseFloat(rate.value)||0.85;$('rateVal').textContent=cfg.rateEn;};$('rateVal').textContent=S.rateEn;
+let player=null,t0=0,timer=null;
+function setUI(run){$('play').disabled=run;$('rec').disabled=run;$('stop').disabled=!run;}
+function run(){
+  return new Promise(res=>{
+    let doneMs=0;t0=performance.now();clearInterval(timer);
+    timer=setInterval(()=>{$('elapsed').textContent=fmtTime(performance.now()-t0);},400);
+    player=makePlayer(engine,{
+      onEvent:(e,i)=>{const d=describeEvent(e,S);$('nowBig').textContent=d.big;$('nowTxt').textContent=d.txt;highlightPreview(pv,pvMap,e);doneMs=est.slice(0,i).reduce((a,b)=>a+b,0);$('bar').style.width=Math.min(100,doneMs/total*100)+'%';},
+      onDone:(ok)=>{clearInterval(timer);$('bar').style.width=ok?'100%':$('bar').style.width;$('nowBig').textContent=ok?'✓':'■';$('nowTxt').textContent=ok?'播放完畢':'已停止';highlightPreview(pv,pvMap,null);res(ok);}});
+    player.play(ev,0);
+  });
+}
+$('play').onclick=async()=>{getAC();setUI(true);await run();setUI(false);};
+$('stop').onclick=()=>{player&&player.stop();};
+function status(t,err){const s=$('status');s.textContent=t;s.className='status'+(err?' err':'');}
+$('rec').onclick=()=>recordMp3({title,status,links:$('links'),run,setUI});
+})();
+</script>
+
+<!-- ============ 本頁程式 ============ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS='ltest_v1_';
+function lsGet(k,d){try{const v=localStorage.getItem(LS+k);return v==null?d:JSON.parse(v);}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v));}catch(e){}}
+
+const DEMO=`@標題 國小英語學力檢測　聽力測驗（範例）
+旁白: 現在開始進行英語聽力測驗。本測驗共有三大題，每題都會唸兩遍，請仔細聆聽後作答。
+提示音
+
+=== 第一大題：辨識句意 | 1人
+主題: Part One. Listen and choose the correct picture. | 第一大題，辨識句意。請聽英語句子，選出與句意相符的圖片。
+Q1
+英: I have two black cats.
+Q2
+英: Tom is playing basketball in the park.
+
+=== 第二大題：簡短對話 | 2人：男、女
+主題: Part Two. Listen to the dialogue and answer the question. | 第二大題，簡短對話。請聽兩個人的對話和一個問題，選出正確的答案。
+Q3
+男: Hi, Amy. Where are you going?
+女: I'm going to the library. I want to read some books.
+英: Question: Where is Amy going?
+Q4
+女: Can I help you?
+男: Yes. How much is this cap?
+女: It's two hundred dollars.
+英: Question: How much is the cap?
+
+=== 第三大題：言談理解 | 3人：男、女、男孩
+主題: Part Three. Listen to three people talking and answer the question. | 第三大題，言談理解。請聽三個人的對話和一個問題，選出正確的答案。
+Q5
+男: What do you want for dinner?
+女: I want some noodles.
+男孩: Me, too! I like beef noodles.
+英: Question: What do they want for dinner?
+
+=== 結束
+英: This is the end of the listening test.
+旁白: 聽力測驗結束，請繼續作答閱讀測驗。
+提示音`;
+
+/* ---------- 狀態 ---------- */
+const S=Object.assign({},DEFAULT_SETTINGS,lsGet('settings',{}));delete S.numWord;
+const CV_LIST=[['buttery','Buttery'],['airy','Airy'],['glassy','Glassy'],['rounded','Rounded']];
+S.tone=Object.assign(JSON.parse(JSON.stringify(DEFAULT_TONE)),S.tone||{});
+const cfg={engine:'browser',cv:Object.assign({zh:'airy',en:'buttery',m:'rounded',f:'glassy'},lsGet('cv',{})),bv:lsGet('bv',{}),get rateEn(){return S.rateEn;},get rateZh(){return S.rateZh;},get tone(){return S.tone;}};
+const STANDALONE=!(window.claude&&typeof claude.use==='function');
+let tts=null,sample=null,downloads=null,files=[];
+const script=$('script');script.value=lsGet('script',DEMO);
+
+/* ---------- 設定欄位 ---------- */
+const FIELDS=[
+  ['repeats','每題唸幾遍','number',1,4,1],
+  ['sayTitle','開頭念測驗標題','select',[['true','念（中文由旁白念）'],['false','不念']]],
+  ['themeMode','大題主題念法','select',[['en-zh','先英文，再中文'],['zh','只念中文'],['en','只念英文']]],
+  ['afterNum','報題號後停頓（秒）','number',0,5,0.5],
+  ['gapSingle','兩遍之間停頓・單句（秒）','number',0,10,0.5],
+  ['gapDialogue','兩遍之間停頓・對話（秒）','number',0,10,0.5],
+  ['betweenLines','對話句與句之間（秒）','number',0,5,0.1],
+  ['answer','每題作答時間（秒）','number',0,30,1],
+  ['afterZh','旁白後停頓（秒）','number',0,10,0.5],
+  ['rateEn','英文語速','number',0.7,1.5,0.05],
+  ['rateZh','中文語速','number',0.7,1.5,0.05],
+  ['startBeep','開頭先播提示音','select',[['false','否'],['true','是']]],
+];
+function buildSettings(){
+  const box=$('settings');box.innerHTML='';
+  FIELDS.forEach(([k,label,type,a,b,step])=>{
+    const f=document.createElement('label');f.className='fld';
+    if(type==='select'){f.innerHTML=`<span>${label}</span><select>${a.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`;const s=f.querySelector('select');s.value=String(S[k]);s.onchange=()=>{S[k]=s.value==='true'?true:s.value==='false'?false:s.value;saveS();};}
+    else{f.innerHTML=`<span>${label}</span><input type="number" min="${a}" max="${b}" step="${step}">`;const i=f.querySelector('input');i.value=S[k];i.onchange=()=>{let v=parseFloat(i.value);if(isNaN(v))v=DEFAULT_SETTINGS[k];v=Math.min(b,Math.max(a,v));if(k==='repeats')v=Math.round(v);S[k]=v;i.value=v;saveS();};}
+    box.appendChild(f);});
+}
+function saveS(){lsSet('settings',S);refresh();}
+
+/* ---------- 語音設定 ---------- */
+const SAMPLE={zh:'現在開始進行英語聽力測驗。',en:'Number 1. I have two black cats.',m:'Hi, Amy. Where are you going?',f:"I'm going to the library. Do you want to come?",m2:"Hi, I'm Ben. Nice to meet you.",f2:"Sure! Let's go together.",b:'Look! I have a new bike.',g:'Mom, can I have some milk?',gp:'Good morning, my dear.',gm:'Would you like some cookies?'};
+const ROLE_DESC={zh:'中文說明',en:'報題號、單句、提問',m:'男生、爸爸、老師',f:'女生、媽媽、老師',m2:'另一位男生',f2:'另一位女生',b:'小男生',g:'小女生',gp:'年長男性，低沉、慢',gm:'年長女性，慢'};
+let bVoices=[],moreRoles=false;const toneOpen=new Set();
+function usedRoles(){const u=new Set(['zh','en']);((parsed&&parsed.blocks)||[]).forEach(b=>{if(b.t==='item')b.lines.forEach(l=>u.add(l.role));if(b.t==='section'&&b.cast)b.cast.forEach(r=>u.add(r));});return u;}
+let shownKey='';
+function buildVoices(){
+  const box=$('voices');box.innerHTML='';
+  if(cfg.engine==='browser'&&!bVoices.length&&!piperOn()){box.innerHTML='<div class="status err">這個瀏覽器沒有提供內建語音。</div>';return;}
+  const isC=cfg.engine==='claude';const used=usedRoles();shownKey=[...used].sort().join();
+  const addRow=r=>{
+    const row=document.createElement('div');row.className='vrow';
+    const opts=isC?`<optgroup label="Claude 語音（自然）">${CV_LIST.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</optgroup>`+(bVoices.length?voiceOptions(bVoices,r).replace(/label="/g,'label="電腦・').replace(/value="/g,'value="b:'):''):voiceOptions(bVoices,r,piperOptions(r));
+    const tn=toneOf(S,r);const store=isC?cfg.cv:cfg.bv;const open=toneOpen.has(r);
+    row.innerHTML=`<div class="vlab"><span class="pv-chip ${r}">${ROLE_NAME[r]}</span><small>${ROLE_DESC[r]}</small></div>
+      <select aria-label="${ROLE_NAME[r]}的聲音">${opts}</select><button class="btn sm">🔊 試聽</button>
+      <button class="linkb tb" style="grid-column:2 / 4;padding:2px 0;font-size:13px" aria-expanded="${open}">微調音高、速度</button>
+      <div class="tone${open?'':' hidden'}">
+        <label class="pl">音高 <input type="range" min="0.5" max="1.8" step="0.05" data-t="pitch" value="${tn.pitch}"><output>${tn.pitch.toFixed(2)}</output></label>
+        <label>速度 <input type="range" min="0.8" max="1.25" step="0.02" data-t="rate" value="${tn.rate}"><output>×${tn.rate.toFixed(2)}</output></label>
+      </div>`;
+    const sel=row.querySelector('select');
+    if(store[r])sel.value=store[r];
+    else{const f=[...sel.options].find(o=>!o.value.startsWith('p:'));if(f){sel.value=f.value;store[r]=f.value;}}
+    const pst=document.createElement('div');pst.className='pstat hidden';row.querySelector('.tb').before(pst);
+    const syncP=()=>{const w=sel.value;if(!w.startsWith('p:')){pst.classList.add('hidden');return;}const id=w.slice(2),v=PV[id];pst.classList.remove('hidden');
+      if(piperDl[id]){return;}
+      if(piperHave.has(id)){pst.innerHTML=`<span class="ok">✓ 已下載，可以離線使用</span><button class="btn sm" data-a="rm">移除</button>`;}
+      else pst.innerHTML=`<span class="warn">還沒下載（約 ${v.mb} MB）</span><button class="btn sm" data-a="sm">▶ 先聽官方樣本</button><button class="btn sm" data-a="dl">⬇ 下載這個聲音</button>`;
+      pst.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;
+        if(a==='sm'){try{await playSample(id);}catch(e){pst.querySelector('.warn').textContent='樣本播放失敗，請檢查網路';}}
+        if(a==='rm'){await piperRemove(id);buildVoices();}
+        if(a==='dl'){pst.innerHTML=`<span>下載中…</span><progress max="1" value="0"></progress><span class="pc"></span>`;const pg=pst.querySelector('progress'),pc=pst.querySelector('.pc');
+          try{await piperDownload(id,(g,t)=>{if(t){pg.value=g/t;pc.textContent=Math.round(g/t*100)+'%';}else pc.textContent=Math.round(g/1048576)+' MB';});buildVoices();}
+          catch(e){pst.innerHTML='<span class="warn">下載失敗，請檢查網路後再試一次</span><button class="btn sm" data-a="dl">重試</button>';pst.querySelector('button').onclick=()=>{syncP();pst.querySelector('[data-a=dl]').click();};}}});};
+    syncP();
+    const pl=row.querySelector('.pl'),pi=pl.querySelector('input');
+    const syncPitch=()=>{const off=isC&&!sel.value.startsWith('b:');pl.classList.toggle('off',off);pi.disabled=off;pl.title=off?'Claude 語音不能調音高；想調音高請選「電腦」的聲音':'';};syncPitch();
+    sel.onchange=()=>{store[r]=sel.value;lsSet(isC?'cv':'bv',store);syncP();updateDirect();if(isC&&sel.value.startsWith('b:')){cfg.bv[r]=sel.value.slice(2);lsSet('bv',cfg.bv);}syncPitch();};
+    row.querySelector('.tb').onclick=e=>{const o=!toneOpen.has(r);o?toneOpen.add(r):toneOpen.delete(r);e.currentTarget.setAttribute('aria-expanded',o);row.querySelector('.tone').classList.toggle('hidden',!o);};
+    row.querySelectorAll('input[type=range]').forEach(inp=>{inp.oninput=()=>{const k=inp.dataset.t,v=parseFloat(inp.value);S.tone[r]=Object.assign({},toneOf(S,r),{[k]:v});inp.nextElementSibling.textContent=k==='rate'?'×'+v.toFixed(2):v.toFixed(2);};inp.onchange=()=>saveS();});
+    row.querySelector('.btn').onclick=()=>{const w=sel.value;if(w.startsWith('p:')&&!piperHave.has(w.slice(2))){playSample(w.slice(2)).catch(()=>{});return;}testSay([[r,SAMPLE[r]]]);};
+    box.appendChild(row);};
+  ROLES.filter(r=>used.has(r)).forEach(addRow);
+  const rest=ROLES.filter(r=>!used.has(r));
+  if(rest.length){const b=document.createElement('button');b.className='linkb';b.setAttribute('aria-expanded',moreRoles);b.textContent=`其他角色聲音（${rest.map(r=>ROLE_NAME[r]).join('、')}）`;b.onclick=()=>{moreRoles=!moreRoles;buildVoices();};box.appendChild(b);if(moreRoles)rest.forEach(addRow);}
+  const tools=document.createElement('div');tools.className='row';
+  tools.innerHTML='<button class="btn sm" id="btnDlgTest">🎭 試聽所有角色</button><button class="btn sm" id="btnToneReset">音高、速度恢復預設</button>';
+  box.appendChild(tools);
+  $('btnToneReset').onclick=()=>{S.tone=JSON.parse(JSON.stringify(DEFAULT_TONE));saveS();buildVoices();};
+  updateDirect();
+  $('btnDlgTest').onclick=()=>testSay(ROLES.filter(r=>moreRoles||used.has(r)).map(r=>[r,SAMPLE[r]]));
+}
+let testId=0;
+async function testSay(lines){
+  if(player&&player.running)return;
+  getAC();const my=++testId;const eng=getEngine();eng.stop();stoppedFlag=false;
+  try{for(const [r,t] of lines){if(my!==testId)return;await eng.say(r,t);await new Promise(z=>setTimeout(z,S.betweenLines*1000));}}
+  catch(e){if(my===testId)showEngineErr(e);}
+}
+function setEngine(e){
+  if(e==='claude'&&!tts)e='browser';
+  cfg.engine=e;
+  document.querySelectorAll('#engineSeg button').forEach(b=>b.classList.toggle('on',b.dataset.eng===e));
+  $('engineLabel').textContent=e==='claude'?'語音：Claude':'語音：瀏覽器內建';
+  $('engineNote').textContent=STANDALONE?'每個角色可選這台電腦的語音，或「免費語音」：先聽官方樣本，選好再按下載，只會下載你選的聲音，下載一次之後就能離線使用。':e==='claude'
+    ?'每個角色都能混搭：4 種 Claude 語音，加上這台電腦的所有語音（可調音高）。Claude 語音只能在這裡播放，匯出的網頁會改用電腦語音。'
+    :'匯出的網頁與 MP3 用的就是這組聲音。用 Edge 打開，選單裡的自然語音會最多（美式、英式、澳洲等口音都有）。';
+  buildVoices();
+}
+document.querySelectorAll('#engineSeg button').forEach(b=>b.onclick=()=>{setEngine(b.dataset.eng);lsSet('engine2',cfg.engine);});
+
+/* Claude 語音引擎 */
+let langOK=true,curB=false;
+function makeClaudeEngine(){
+  return{name:'claude',
+    async say(role,text){
+      const pick=cfg.cv[role]||'';
+      if(pick.startsWith('b:')){const uri=pick.slice(2);if(bVoices.some(v=>v.voiceURI===uri)){curB=true;try{return await bEngine.say(role,text,uri);}finally{curB=false;}}}
+      const o={voice:CV_LIST.some(c=>c[0]===pick)?pick:'buttery',rate:Math.min(1.5,Math.max(0.7,(role==='zh'?S.rateZh:S.rateEn)*toneOf(S,role).rate))};
+      if(langOK)o.language=role==='zh'?'zh-TW':'en';
+      try{await tts.speak(text,o);}
+      catch(e){
+        if(stoppedFlag)return;
+        const c=e&&e.code;
+        if(c==='rate_limited'){await new Promise(r=>setTimeout(r,2500));return tts.speak(text,o);}
+        if(langOK&&c!=='not_granted'&&c!=='busy'){langOK=false;delete o.language;return tts.speak(text,o);}
+        throw e;
+      }},
+    stop(){bEngine.stop();try{const r=tts&&tts.stop();r&&r.catch&&r.catch(()=>{});}catch(e){}},
+    pause(){if(curB)return bEngine.pause();try{const r=tts.pause();r&&r.catch&&r.catch(()=>{});}catch(e){}},resume(){if(curB)return bEngine.resume();try{const r=tts.resume();r&&r.catch&&r.catch(()=>{});}catch(e){}}};
+}
+const bEngine=makeBrowserEngine(()=>cfg);let cEngine=null;
+function getEngine(){return cfg.engine==='claude'&&tts?(cEngine||(cEngine=makeClaudeEngine())):mixEngine;}
+function showEngineErr(e){const c=e&&e.code;if(c==='not_downloaded'){$('nowBig').textContent='!';$('nowTxt').textContent=`「${piperLabel(e.id)}」還沒下載，請先在「聲音與節奏」按下載。`;return;}$('nowBig').textContent='!';$('nowTxt').textContent=c==='not_granted'?'Claude 語音已被關閉，請改用「瀏覽器語音」。':c==='busy'?'正在聽寫中，無法朗讀。':'朗讀失敗'+(c?'（'+c+'）':'')+'，可改用「瀏覽器語音」。';if(c==='not_granted'){tts=null;$('engineSeg').querySelector('[data-eng=claude]').disabled=true;setEngine('browser');}}
+
+/* ---------- 預覽與播放 ---------- */
+var parsed=null,pvMap=null,player=null,stoppedFlag=false,t0=0,timer=null,ev=[],est=[],total=0;
+function refresh(){
+  parsed=parseScript(script.value);
+  pvMap=renderPreview($('preview'),parsed,bi=>startPlay(bi));
+  ev=buildTimeline(parsed,S);est=ev.map(e=>estMs(e,S));total=est.reduce((a,b)=>a+b,0);
+  if(piperOn()&&typeof updateDirect==='function')updateDirect();
+  renderSecs();if([...usedRoles()].sort().join()!==shownKey)buildVoices();
+  const n=parsed.blocks.filter(b=>b.t==='item').length;
+  $('durEst').textContent=`共 ${n} 題・預估 ${fmtTime(total)}`;
+}
+/* ---------- 每個大題的設定 ---------- */
+const castOpen=new Set();
+const secList=()=>parsed.blocks.filter(b=>b.t==='section'&&b.items.length);
+function editScript(fn){const L=script.value.replace(/\r/g,'').split('\n');fn(L);script.value=L.join('\n');lsSet('script',script.value);refresh();}
+function headerLine(s,n,cast){return ['=== '+s.name,n?`${n}人：${cast.map(r=>ROLE_TAG[r]).join('、')}`:null].concat(s.rest.filter(x=>!/^(單句|問句|對話)$/.test(x))).filter(Boolean).join(' | ');}
+function themeOf(s){return{en:s.theme?s.theme.en:'',zh:s.theme?s.theme.zh:(s.intro?s.intro.text:'')};}
+function writeTheme(L,s,en,zh){
+  const clean=x=>x.replace(/[\n|｜]+/g,' ').trim();const line='主題: '+[clean(en),clean(zh)].filter(Boolean).join(' | ');
+  const has=clean(en)||clean(zh);
+  if(s.theme){if(has)L[s.theme.ln]=line;else L.splice(s.theme.ln,1);}
+  else{if(s.intro)L.splice(s.intro.ln,1);if(has)L.splice(s.ln+1,0,line);}
+}
+function renderSecs(){
+  const box=$('secs');const list=secList();box.innerHTML='';
+  if(!list.length)box.innerHTML='<div class="hint">聽力稿裡還沒有大題。上傳考卷整理後，或在聽力稿寫上「=== 第一大題：…」就會出現。</div>';
+  list.forEach((s,i)=>{
+    const n=s.people||s.auto,cast=s.cast||suggestCast(s,n),th=themeOf(s),open=castOpen.has(i);
+    const d=document.createElement('div');d.className='sec';
+    d.innerHTML=`<div class="sec-top"><div class="sec-name">${escH(s.name||'（未命名大題）')}<small>${s.items.length} 題</small></div>
+      <div class="ppl" role="group" aria-label="幾人對話">${[1,2,3].map(k=>`<button data-n="${k}" aria-pressed="${k===n}">${'一二三'[k-1]}人${k>1?'對話':''}</button>`).join('')}</div></div>
+      <div class="theme"><label for="ten${i}">英文</label><textarea id="ten${i}" rows="1" lang="en" placeholder="原稿沒有英文，就只念中文（可自行輸入）">${escH(th.en)}</textarea>
+      <label for="tzh${i}">中文</label><textarea id="tzh${i}" rows="1" placeholder="原稿沒有中文，就只念英文（可自行輸入）">${escH(th.zh)}</textarea></div>
+      <button class="linkb" aria-expanded="${open}">誰來念：${cast.map(r=>ROLE_NAME[r]).join('、')}</button>
+      ${open?`<div class="castrow">${cast.map((r,k)=>`<label>第 ${k+1} 人 <select data-k="${k}">${CAST_ROLES.map(x=>`<option value="${x}"${x===r?' selected':''}${x!==r&&cast.includes(x)?' disabled':''}>${ROLE_NAME[x]}</option>`).join('')}</select></label>`).join('')}</div>`:''}
+      ${s.short?`<div class="sec-note">有 ${s.short} 題的句子太少，分不出 ${n} 個人，會由較少的人念。可在聽力稿補上台詞。</div>`:''}`;
+    d.querySelectorAll('.ppl button').forEach(b=>b.onclick=()=>{const k=+b.dataset.n;editScript(L=>{L[s.ln]=headerLine(s,k,suggestCast(s,k));});const nb=document.querySelectorAll('#secs .sec')[i];nb&&nb.querySelector(`[data-n="${k}"]`).focus();});
+    const ta=d.querySelectorAll('textarea');ta.forEach(t=>t.onchange=()=>{const en=ta[0].value,zh=ta[1].value;setTimeout(()=>{const c=secList()[i];if(c)editScript(L=>writeTheme(L,c,en,zh));},150);});
+    d.querySelector('.linkb').onclick=()=>{open?castOpen.delete(i):castOpen.add(i);renderSecs();};
+    d.querySelectorAll('.castrow select').forEach(x=>x.onchange=()=>{const c=cast.slice();c[+x.dataset.k]=x.value;editScript(L=>{L[s.ln]=headerLine(s,n,c);});});
+    box.appendChild(d);
+    if(!(window.CSS&&CSS.supports('field-sizing','content')))ta.forEach(t=>{t.style.height=Math.max(40,t.scrollHeight)+'px';});
+  });
+}
+$('btnEnding').onclick=()=>{
+  if(player&&player.running)return;
+  if(/This is the end of the listening test\./i.test(script.value)){const b=$('btnEnding');b.textContent='聽力稿裡已經有結束語了';setTimeout(()=>{b.textContent='在最後加上固定結束語';},2500);return;}
+  script.value=script.value.trimEnd()+'\n\n=== 結束\n英: This is the end of the listening test.\n旁白: 聽力測驗結束，請繼續作答閱讀測驗\n提示音';lsSet('script',script.value);refresh();script.scrollTop=script.scrollHeight;};
+/* ---------- 逐句比對原文 ---------- */
+/* PDF 常把「大」「子」存成長得一樣的部首字，還原成一般字 */
+const fixGlyph=s=>String(s).replace(/[\u2e80-\u2fdf]/g,c=>c.normalize('NFKC'));
+const flat=s=>String(s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\s\u200b\ufeff]+/g,'');
+function notInSource(src,scr){
+  const F=flat(fixGlyph(src).replace(/【第 \d+ 頁】/g,''));const bad=[];
+  const ok=t=>{const x=flat(t);return !x||F.includes(x);};
+  const chk=(t)=>{if(!t||ok(t))return;const seg=t.match(/[^。？！.?!]+[。？！.?!]*/g)||[t];const b=seg.flatMap(s=>ok(s)?[]:s.trim().split(/\s+(?=[\u3400-\u9fff（(「【])/)).filter(s=>!ok(s)).map(s=>s.trim());if(b.length)bad.push(b.join(' '));};
+  const ps=parseScript(scr);chk(ps.title);
+  ps.blocks.forEach(b=>{if(b.t==='theme'){chk(b.en);chk(b.zh);}else if(b.t==='say')chk(b.text);else if(b.t==='item')b.lines.forEach(l=>chk(l.text));});
+  return bad;
+}
+function showDiff(src,imgN,omitted){
+  const box=$('diffBox');const bad=src?notInSource(src,script.value):[];
+  if(imgN){box.innerHTML='<b>內容來自照片或掃描檔，無法自動比對。</b>請對照原稿看一遍聽力稿。';}
+  else if(bad.length){box.innerHTML=`<b>有 ${bad.length} 句和原稿不完全相同，請確認：</b><ol>${bad.map(x=>`<li>${escH(x)}</li>`).join('')}</ol>`;}
+  else box.innerHTML='<b>✓ 已逐句比對，要念的文字都和原稿相同。</b>';
+  if(omitted&&omitted.length)box.innerHTML+=`<details style="margin-top:6px"><summary>有 ${omitted.length} 行沒有放進聽力稿（選項、姓名欄、錄音註記等），點開檢查</summary><ol>${omitted.map(x=>`<li>${escH(x)}</li>`).join('')}</ol></details>`;
+  box.classList.remove('hidden');
+}
+let demoT=null;$('btnDemo').onclick=()=>{const b=$('btnDemo');if(!demoT&&script.value.trim()&&script.value!==DEMO){b.textContent='會蓋掉目前的聽力稿，再按一次確定';demoT=setTimeout(()=>{demoT=null;b.textContent='載入範例';},4000);return;}clearTimeout(demoT);demoT=null;b.textContent='載入範例';if(player&&player.running)return;script.value=DEMO;lsSet('script',DEMO);refresh();};
+let rT=null;script.addEventListener('input',()=>{clearTimeout(rT);rT=setTimeout(()=>{lsSet('script',script.value);if(!player||!player.running)refresh();},350);});
+function setRunUI(run){$('btnPlay').disabled=run;$('btnRec').disabled=run;$('btnPause').disabled=!run;$('btnStop').disabled=!run;$('btnPause').textContent='⏸ 暫停';$('btnParse').disabled=run;$('secs').inert=run;$('voices').inert=run;script.readOnly=run;}
+function startPlay(fromBi,onEnd){
+  if(player&&player.running)return;
+  testId++;getEngine().stop();getAC();refresh();
+  let start=0;if(fromBi!=null){start=ev.findIndex(e=>e.bi!=null&&e.bi>=fromBi);if(start<0)return;}
+  if(!ev.length){$('nowTxt').textContent='聽力稿沒有可以念的內容。';onEnd&&onEnd(false);return;}
+  if(piperOn()){const miss=missingVoices(usedSayRoles());if(miss.length){askDownload(miss,()=>startPlay(fromBi,onEnd));onEnd&&onEnd(false);return;}
+    $('playNote').classList.add('hidden');piperPrefetch(ev.slice(start));}
+  stoppedFlag=false;setRunUI(true);
+  const base=est.slice(0,start).reduce((a,b)=>a+b,0);
+  t0=performance.now();let pausedAt=0,pausedTotal=0;clearInterval(timer);
+  timer=setInterval(()=>{if(player&&player.paused)return;$('elapsed').textContent=fmtTime(base+performance.now()-t0-pausedTotal);},400);
+  player=makePlayer(getEngine(),{
+    onEvent:(e,i)=>{const d=describeEvent(e,S);$('nowBig').textContent=d.big;$('nowTxt').textContent=d.txt;highlightPreview($('preview'),pvMap,e);$('barFill').style.width=Math.min(100,est.slice(0,i).reduce((a,b)=>a+b,0)/total*100)+'%';},
+    onError:e=>showEngineErr(e),
+    onDone:ok=>{clearInterval(timer);setRunUI(false);if(ok){$('barFill').style.width='100%';$('nowBig').textContent='✓';$('nowTxt').textContent='播放完畢';}else{$('nowBig').textContent='■';$('nowTxt').textContent='已停止';}highlightPreview($('preview'),pvMap,null);refresh();onEnd&&onEnd(ok);}
+  });
+  player._pauseHook=v=>{if(v)pausedAt=performance.now();else pausedTotal+=performance.now()-pausedAt;};
+  player.play(ev,start);
+}
+$('btnPlay').onclick=()=>startPlay(null);
+function askDownload(ids,then){
+  const n=$('playNote');const mb=ids.reduce((a,id)=>a+PV[id].mb,0);
+  n.innerHTML=`<span>還有 ${ids.length} 個免費語音沒下載：${ids.map(piperLabel).map(escH).join('、')}（共約 ${mb} MB${piperHave.size?'':'，第一次另需約 30 MB 共用元件'}）。</span><button class="btn sm primary">⬇ 下載後開始播放</button><button class="btn sm">先不要</button>`;
+  n.classList.remove('hidden');const [go,no]=n.querySelectorAll('button');
+  no.onclick=()=>n.classList.add('hidden');
+  go.onclick=async()=>{n.innerHTML='<span>下載中…</span><progress max="1" value="0" style="width:160px"></progress><span class="pc"></span>';const pg=n.querySelector('progress'),pc=n.querySelector('.pc');
+    const done={};try{for(const id of ids){await piperDownload(id,(g,t)=>{done[id]=g/(t||PV[id].mb*1048576);const v=ids.reduce((a,x)=>a+(done[x]||0),0)/ids.length;pg.value=v;pc.textContent=Math.round(v*100)+'%';});done[id]=1;}
+      n.innerHTML='<span>準備語音中…</span>';await loadOrt();n.classList.add('hidden');buildVoices();then();}
+    catch(e){n.innerHTML='<span class="warn">下載失敗，請檢查網路後再按一次「從頭播放」。</span>';}};
+}
+$('btnStop').onclick=()=>{stoppedFlag=true;player&&player.stop();piperStop();};
+$('btnPause').onclick=()=>{if(!player)return;if(player.paused){player.resume();player._pauseHook(false);$('btnPause').textContent='⏸ 暫停';}else{player.pause();player._pauseHook(true);$('btnPause').textContent='▶ 繼續';}};
+
+/* ---------- 上傳 ---------- */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$('tab-file').classList.toggle('hidden',b.dataset.tab!=='file');$('tab-paste').classList.toggle('hidden',b.dataset.tab!=='paste');});
+const drop=$('drop'),fileIn=$('fileIn');
+drop.onclick=()=>fileIn.click();
+fileIn.onchange=()=>{addFiles(fileIn.files);fileIn.value='';};
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+function kindOf(f){const n=f.name.toLowerCase();if(f.type.startsWith('image/')||/\.(jpe?g|png|webp|heic|gif|bmp)$/.test(n))return'img';if(n.endsWith('.pdf'))return'pdf';if(n.endsWith('.docx'))return'docx';if(n.endsWith('.txt'))return'txt';if(n.endsWith('.doc'))return'doc';return'other';}
+function addFiles(list){for(const f of list){const k=kindOf(f);if(k==='doc'){status('舊版 .doc 無法讀取，請用 Word 另存成 .docx 再上傳。',true);continue;}if(k==='other'){status('不支援的檔案：'+f.name,true);continue;}files.push({f,k,url:k==='img'?URL.createObjectURL(f):null});}renderFiles();}
+function renderFiles(){const box=$('files');box.innerHTML='';files.forEach((x,i)=>{const d=document.createElement('div');d.className='file';const col={pdf:'#c8412e',docx:'#2c6bc4',txt:'#55607a'}[x.k];d.innerHTML=(x.url?`<img src="${x.url}" alt="">`:`<span class="ic" style="background:${col}">${x.k.toUpperCase()}</span>`)+`<span class="nm">${escH(x.f.name)}</span><button title="移除">×</button>`;d.querySelector('button').onclick=()=>{files.splice(i,1);renderFiles();};box.appendChild(d);});}
+function status(t,err){const s=$('parseStatus');s.textContent=t;s.className='status'+(err?' err':'');}
+
+async function imgToJpeg(blob,max=1800){
+  try{const bmp=await createImageBitmap(blob);const sc=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',0.86));}
+  catch(e){return blob;}
+}
+/* Word 的自動編號不在文字裡，要另外算出來 */
+async function docxNumbering(zip){
+  const f=zip.file('word/numbering.xml');if(!f)return()=>'';
+  const d=new DOMParser().parseFromString(await f.async('string'),'application/xml');
+  const at=(n,a)=>n&&(n.getAttribute('w:'+a)||'');const first=(n,t)=>n.getElementsByTagNameNS('*',t)[0];
+  const abs={},nums={},cnt={};
+  for(const a of d.getElementsByTagNameNS('*','abstractNum')){const L={};for(const l of a.getElementsByTagNameNS('*','lvl'))L[+at(l,'ilvl')]={fmt:at(first(l,'numFmt'),'val')||'decimal',txt:at(first(l,'lvlText'),'val'),start:+(at(first(l,'start'),'val')||1)};abs[at(a,'abstractNumId')]=L;}
+  for(const n of d.getElementsByTagNameNS('*','num'))nums[at(n,'numId')]=at(first(n,'abstractNumId'),'val');
+  const zhN=n=>{const z='〇一二三四五六七八九';return n<10?z[n]:n<20?'十'+(n%10?z[n%10]:''):z[Math.floor(n/10)]+'十'+(n%10?z[n%10]:'');};
+  const rom=n=>[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']].reduce((s,[v,r])=>{while(n>=v){s+=r;n-=v;}return s;},'');
+  const show=(n,f)=>/upperLetter/.test(f)?String.fromCharCode(64+n):/lowerLetter/.test(f)?String.fromCharCode(96+n):/upperRoman/.test(f)?rom(n):/lowerRoman/.test(f)?rom(n).toLowerCase():/taiwanese|chinese|ideograph|japanese/i.test(f)?zhN(n):String(n);
+  return(id,lv)=>{const L=abs[nums[id]];if(!L||!L[lv]||L[lv].fmt==='bullet'||L[lv].fmt==='none')return'';
+    const key=nums[id]+'/'+id;const c=cnt[key]||(cnt[key]={});c[lv]=(c[lv]==null?L[lv].start:c[lv]+1);Object.keys(c).forEach(k=>{if(+k>lv)delete c[k];});
+    return L[lv].txt.replace(/%(\d)/g,(m,k)=>{const i=k-1;return show(c[i]==null?(L[i]?L[i].start:1):c[i],L[i]?L[i].fmt:'decimal');})+' ';};
+}
+async function readDocx(file){
+  if(!window.JSZip)throw new Error('Word 讀取元件沒有載入');
+  const zip=await JSZip.loadAsync(file);const xml=await zip.file('word/document.xml').async('string');
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  const numOf=await docxNumbering(zip);const stF=zip.file('word/styles.xml');const stX=stF&&new DOMParser().parseFromString(await stF.async('string'),'application/xml');const sty={};
+  if(stX)for(const x of stX.getElementsByTagNameNS('*','style'))sty[x.getAttribute('w:styleId')]=x;
+  const styleNum=id=>{for(let k=0;id&&sty[id]&&k<8;k++){const n=kid(kid(sty[id],'pPr'),'numPr');if(n)return n;id=val(kid(sty[id],'basedOn'));}return null;};
+  const kid=(n,name)=>n&&[...n.children].find(c=>c.localName===name);const val=n=>n&&(n.getAttribute('w:val')||n.getAttributeNS(n.namespaceURI,'val'));
+  const inFallback=n=>{for(let x=n;x;x=x.parentNode)if(x.localName==='Fallback')return true;return false;};
+  const ownP=n=>{let x=n.parentNode;while(x&&x.localName!=='p')x=x.parentNode;return x;};
+  const out=[];for(const p of doc.getElementsByTagNameNS('*','p')){
+    if(!/wordprocessingml/.test(p.namespaceURI)||inFallback(p))continue;
+    let s='';for(const n of p.getElementsByTagNameNS('*','*')){if(!['t','tab','br'].includes(n.localName)||ownP(n)!==p||n.parentNode.localName==='tabs')continue;if(n.localName==='t')s+=n.textContent;else if(n.localName==='tab')s+='\t';else s+='\n';}
+    const pr=kid(p,'pPr');let np=kid(pr,'numPr');if(!np)np=styleNum(val(kid(pr,'pStyle')));if(np&&s.trim())s=numOf(val(kid(np,'numId')),+(val(kid(np,'ilvl'))||0))+s;
+    out.push(s);}
+  const text=out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  const imgs=[];
+  if(text.length<40){for(const name of Object.keys(zip.files).filter(n=>/^word\/media\/.+\.(png|jpe?g|gif|bmp)$/i.test(n)).slice(0,12)){imgs.push(await imgToJpeg(await zip.file(name).async('blob')));}}
+  return{text,imgs};
+}
+let pdfReady=null;
+function loadPdfJs(){if(pdfReady)return pdfReady;pdfReady=new Promise((res,rej)=>{const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';const a=document.createElement('script');a.src=base+'pdf.worker.min.js';a.onload=()=>{const b=document.createElement('script');b.src=base+'pdf.min.js';b.onload=()=>{try{pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';}catch(e){}res(window.pdfjsLib);};b.onerror=()=>rej(new Error('PDF 讀取元件載入失敗'));document.head.appendChild(b);};a.onerror=()=>rej(new Error('PDF 讀取元件載入失敗'));document.head.appendChild(a);});return pdfReady;}
+async function readPdf(file){
+  const lib=await loadPdfJs();const pdf=await lib.getDocument({data:await file.arrayBuffer(),disableWorker:true}).promise;
+  const pages=[];for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();let s='',lastY=null;for(const it of tc.items){const y=it.transform?it.transform[5]:null;if(lastY!=null&&y!=null&&Math.abs(y-lastY)>3)s+='\n';s+=it.str;lastY=y;}pages.push(s);}
+  const text=pages.map((p,i)=>`【第 ${i+1} 頁】\n${p}`).join('\n\n');
+  const chars=pages.join('').replace(/\s/g,'').length;const imgs=[];
+  if(chars<30*pdf.numPages){for(let i=1;i<=Math.min(pdf.numPages,12);i++){const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1.8});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;imgs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',0.85)));}return{text:'',imgs};}
+  return{text,imgs};
+}
+
+/* ---------- 免費語音（Piper，開源，在瀏覽器裡產生聲音） ---------- */
+const PIPER_VOICES=[
+ ['en_US-amy-medium','Amy','f','美式',60],['en_US-lessac-medium','Lessac','f','美式',60],['en_US-kristin-medium','Kristin','f','美式',61],
+ ['en_US-hfc_female-medium','HFC','f','美式',60],['en_US-ljspeech-medium','Linda（有聲書）','f','美式',61],['en_US-kathleen-low','Kathleen','f','美式',60],
+ ['en_US-ryan-medium','Ryan','m','美式',60],['en_US-joe-medium','Joe','m','美式',60],['en_US-john-medium','John','m','美式',61],
+ ['en_US-bryce-medium','Bryce','m','美式',61],['en_US-norman-medium','Norman','m','美式',61],['en_US-hfc_male-medium','HFC','m','美式',60],['en_US-danny-low','Danny','m','美式',60],
+ ['en_GB-jenny_dioco-medium','Jenny','f','英式',60],['en_GB-cori-medium','Cori','f','英式',61],['en_GB-southern_english_female-low','Southern','f','英式',60],
+ ['en_GB-alba-medium','Alba','f','蘇格蘭',60],['en_GB-alan-medium','Alan','m','英式',60],['en_GB-northern_english_male-medium','Northern','m','英式北部',60],
+ ['zh_CN-huayan-medium','華燕','f','中國口音',60],['zh_CN-huayan-x_low','華燕（小檔、音質較粗）','f','中國口音',20]];
+const PV={};PIPER_VOICES.forEach(v=>PV[v[0]]={id:v[0],name:v[1],sex:v[2],acc:v[3],mb:v[4]});
+const PIPER_HF=['https://huggingface.co/rhasspy/piper-voices/resolve/main/','https://huggingface.co/diffusionstudio/piper-voices/resolve/main/'];
+const PIPER_SAMPLE='https://rhasspy.github.io/piper-samples/samples/';
+const ORT_BASE='https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
+const PHON_BASE='https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/';
+const piperPath=id=>{const [lang,name,q]=id.split('-');return `${lang.split('_')[0]}/${lang}/${name}/${q}/`;};
+const piperLabel=id=>{const v=PV[id];return v?`${v.name}・${v.acc}・${v.sex==='m'?'男':'女'}`:id;};
+let piperHave=new Set(),piperDl={},piperSess={},phonMod=null,ortReady=null;
+const piperOn=()=>STANDALONE;
+async function piperCache(){try{return await caches.open('piper-voices-v1');}catch(e){return null;}}
+async function piperScan(){const c=await piperCache();if(!c)return;try{(await c.keys()).forEach(r=>{const m=r.url.match(/\/([a-z]{2}_[A-Z]{2}-[^/]+)\.onnx$/);if(m)piperHave.add(m[1]);});}catch(e){}}
+async function fetchCached(path,onProg){
+  const c=await piperCache();
+  if(c){const hit=await c.match(PIPER_HF[0]+path);if(hit)return hit.blob();}
+  let lastErr;for(const base of PIPER_HF){try{
+    const r=await fetch(base+path);if(!r.ok)throw new Error('HTTP '+r.status);
+    const total=+r.headers.get('content-length')||0;let got=0;const parts=[];const rd=r.body.getReader();
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProg&&onProg(got,total);}
+    const blob=new Blob(parts);if(c){try{await c.put(PIPER_HF[0]+path,new Response(blob));}catch(e){}}return blob;
+  }catch(e){lastErr=e;}}
+  throw lastErr;
+}
+function loadOrt(){if(ortReady)return ortReady;ortReady=(async()=>{
+  if(!window.ort)await loadScript(ORT_BASE+'ort.min.js');
+  ort.env.wasm.wasmPaths=ORT_BASE;ort.env.wasm.numThreads=window.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
+  if(!window.createPiperPhonemize)await loadScript(PHON_BASE+'piper_phonemize.js');
+  phonMod=await createPiperPhonemize({print:d=>{try{phonMod._out.push(JSON.parse(d).phoneme_ids);}catch(e){}},printErr:()=>{},locateFile:u=>PHON_BASE+u.split('/').pop()});
+  phonMod._out=[];
+})();ortReady.catch(()=>{ortReady=null;});return ortReady;}
+function phonemize(voice,texts){phonMod._out=[];phonMod.callMain(['-l',voice,'--input',JSON.stringify(texts.map(t=>({text:t}))),'--espeak_data','/espeak-ng-data']);return phonMod._out.slice();}
+/* 下載一個聲音：只有老師按了才下載 */
+function piperDownload(id,onProg){
+  if(piperDl[id])return piperDl[id];
+  piperDl[id]=(async()=>{
+    const base=piperPath(id)+id+'.onnx';
+    await fetchCached(base+'.json');
+    await fetchCached(base,onProg);
+    piperHave.add(id);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+  })();
+  piperDl[id].catch(()=>{}).finally(()=>{delete piperDl[id];});
+  return piperDl[id];
+}
+async function piperSession(id){
+  if(piperSess[id])return piperSess[id];
+  piperSess[id]=(async()=>{await loadOrt();const base=piperPath(id)+id+'.onnx';
+    const cfg=JSON.parse(await (await fetchCached(base+'.json')).text());
+    const sess=await ort.InferenceSession.create(await (await fetchCached(base)).arrayBuffer(),{executionProviders:['wasm']});
+    return{cfg,sess};})();
+  piperSess[id].catch(()=>{delete piperSess[id];});
+  return piperSess[id];
+}
+async function piperRemove(id){const c=await piperCache();const b=PIPER_HF[0]+piperPath(id)+id+'.onnx';if(c){await c.delete(b);await c.delete(b+'.json');}piperHave.delete(id);delete piperSess[id];}
+/* 合成：速度用 length_scale、音高用播放速率，並互相補償 */
+const piperPitch=p=>Math.min(1.45,Math.max(0.7,1+(p-1)*0.5));
+const pcache=new Map();
+const pkey=(id,ls,t)=>id+'|'+ls.toFixed(3)+'|'+t;
+function piperParams(role){const tn=toneOf(cfg,role);const pr=piperPitch(tn.pitch);const rate=Math.max(0.5,(role==='zh'?S.rateZh:S.rateEn)*tn.rate);return{pr,ls:pr/rate};}
+async function piperSynthMany(id,ls,texts){
+  const {cfg:c,sess}=await piperSession(id);
+  const todo=[...new Set(texts)].filter(t=>!pcache.has(pkey(id,ls,t)));if(!todo.length)return;
+  const pieces=todo.map(t=>t.length>300?(t.match(/[^.!?。！？]+[.!?。！？]*\s*/g)||[t]):[t]);
+  const flatT=pieces.flat().map(s=>s.trim()).filter(Boolean);
+  const ids=phonemize(c.espeak.voice,flatT);const sr=c.audio.sample_rate;const inf=c.inference||{};
+  let k=0;
+  for(let i=0;i<todo.length;i++){
+    const job=(async()=>{const pcms=[];
+      for(const s of pieces[i].map(x=>x.trim()).filter(Boolean)){const ph=ids[k++]||[];if(!ph.length)continue;
+        const feeds={input:new ort.Tensor('int64',BigInt64Array.from(ph.map(BigInt)),[1,ph.length]),input_lengths:new ort.Tensor('int64',BigInt64Array.from([BigInt(ph.length)]),[1]),
+          scales:new ort.Tensor('float32',Float32Array.from([inf.noise_scale??0.667,(inf.length_scale??1)*ls,inf.noise_w??0.8]),[3])};
+        if(c.num_speakers>1)feeds.sid=new ort.Tensor('int64',BigInt64Array.from([0n]),[1]);
+        const r=await sess.run(feeds);pcms.push(r.output.data);}
+      const n=pcms.reduce((a,b)=>a+b.length,0);const ac=getAC();const buf=ac.createBuffer(1,Math.max(1,n),sr);const ch=buf.getChannelData(0);let o=0;pcms.forEach(x=>{ch.set(x,o);o+=x.length;});return buf;})();
+    pcache.set(pkey(id,ls,todo[i]),job);await job.catch(()=>{});
+  }
+}
+async function piperBuffer(id,role,text){const {ls}=piperParams(role);const key=pkey(id,ls,text);if(!pcache.has(key))await piperSynthMany(id,ls,[text]);return pcache.get(key);}
+/* 播放時預先準備後面的句子，減少停頓 */
+let prefetchGen=0;
+async function piperPrefetch(events){
+  const my=++prefetchGen;const groups=[];
+  events.forEach(e=>{if(e.k!=='say')return;const w=voiceFor(e.role);if(!w.startsWith('p:'))return;const id=w.slice(2);if(!piperHave.has(id))return;const {ls}=piperParams(e.role);
+    if(!pcache.has(pkey(id,ls,e.text)))groups.push([id,ls,e.text]);});
+  for(let i=0;i<groups.length&&my===prefetchGen;i+=6){const g=groups.slice(i,i+6);const by={};g.forEach(([id,ls,t])=>{(by[id+'|'+ls]=by[id+'|'+ls]||{id,ls,t:[]}).t.push(t);});
+    for(const x of Object.values(by)){if(my!==prefetchGen)return;try{await piperSynthMany(x.id,x.ls,x.t);}catch(e){return;}}}
+}
+let pSrc=null;
+async function piperPlay(id,role,text){
+  if(!piperHave.has(id))throw{code:'not_downloaded',id};
+  const buf=await piperBuffer(id,role,text);const ac=getAC();const {pr}=piperParams(role);
+  return new Promise(res=>{const s=ac.createBufferSource();s.buffer=buf;s.playbackRate.value=pr;s.connect(ac.destination);s.onended=()=>{if(pSrc===s)pSrc=null;res();};pSrc=s;s.start();});
+}
+function piperStop(){prefetchGen++;if(pSrc){try{pSrc.onended&&pSrc.onended();pSrc.stop();}catch(e){}pSrc=null;}try{_ac&&_ac.state==='suspended'&&_ac.resume();}catch(e){}}
+function voiceFor(role){return cfg.bv[role]||cfg.bv[ROLE_FALLBACK[role]]||'';}
+function piperOptions(role){
+  if(!piperOn())return'';const zh=role==='zh';
+  const list=PIPER_VOICES.filter(v=>zh?v[0].startsWith('zh'):v[0].startsWith('en'));
+  const grp=(lab,arr)=>arr.length?`<optgroup label="${lab}">${arr.map(v=>`<option value="p:${v[0]}">${escH(v[1])}・${v[3]}${piperHave.has(v[0])?'（已下載）':`（約 ${v[4]} MB）`}</option>`).join('')}</optgroup>`:'';
+  return zh?grp('免費語音・要下載',list):grp('免費語音・女聲（要下載）',list.filter(v=>v[2]==='f'))+grp('免費語音・男聲（要下載）',list.filter(v=>v[2]==='m'));
+}
+let sampleAudio=null;
+function playSample(id){try{sampleAudio&&sampleAudio.pause();}catch(e){}const v=id.split('-');sampleAudio=new Audio(PIPER_SAMPLE+v[0].split('_')[0]+'/'+v[0]+'/'+v[1]+'/'+v[2]+'/speaker_0.mp3');return sampleAudio.play();}
+const mixEngine={name:'mix',
+  say(role,text,uri){const w=uri||voiceFor(role);if(w.startsWith('p:'))return piperPlay(w.slice(2),role,text);return bEngine.say(role,text,uri);},
+  stop(){bEngine.stop();piperStop();try{sampleAudio&&sampleAudio.pause();}catch(e){}},
+  pause(){bEngine.pause();try{pSrc&&_ac.suspend();}catch(e){}},resume(){bEngine.resume();try{_ac&&_ac.resume();}catch(e){}}};
+/* 全部角色都用免費語音時，可直接算出整份 MP3 */
+function usedSayRoles(){const s=new Set();ev.forEach(e=>{if(e.k==='say')s.add(e.role);});return[...s];}
+function missingVoices(roles){return[...new Set(roles.map(voiceFor).filter(w=>w.startsWith('p:')).map(w=>w.slice(2)).filter(id=>!piperHave.has(id)))];}
+function updateDirect(){
+  if(!piperOn())return;const roles=usedSayRoles();const all=roles.length&&roles.every(r=>voiceFor(r).startsWith('p:'));
+  $('btnDirect').classList.toggle('hidden',!all);
+  const h=$('directHint');h.classList.toggle('hidden',all);h.textContent='小提示：每個用到的角色都選「免費語音」時，可以按「直接存成 MP3」，不用分享畫面。';
+}
+
+/* ---------- 不用 AI 的整理：只分行、標角色，文字照抄 ---------- */
+const NAME_M=/^(Mr\.?|Sir|Dad|Daddy|Father|Papa|Uncle|Brother|Man|M|Male|Tom|Tim|Ben|Bob|Bill|Jack|John|Jim|Jimmy|Joe|James|Peter|Paul|Sam|Mike|Michael|Mark|Max|David|Dan|Daniel|Eric|Kevin|Ken|Leo|Andy|Alan|Alex|Adam|Tony|Ted|Steve|Steven|Ray|Ryan|Roy|Rick|Nick|Matt|Luke|Jason|Jay|Henry|Harry|George|Gary|Frank|Fred|Danny|Chris|Charlie|Brian|Bruce|Billy|Tommy|Johnny|Willy|Will|William|Oliver|Oscar|Simon|Scott|Sean|Louis|Jeff|Jerry|Justin|Victor|Vincent|Wayne|Zack|Ian|Hank|Howard|Edward|Eddie|Dennis|Derek|Carl|Arthur|Aaron)\b/i;
+const NAME_F=/^(Mrs\.?|Ms\.?|Miss|Mom|Mommy|Mother|Mama|Aunt|Sister|Woman|W|F|Female|Teacher|Amy|Ann|Anna|Annie|Alice|Abby|Betty|Bella|Cindy|Cathy|Kathy|Carol|Claire|Coco|Daisy|Debby|Diana|Dora|Ella|Emily|Emma|Eva|Fiona|Gina|Grace|Helen|Ivy|Iris|Jane|Janet|Jenny|Jennifer|Jessica|Jill|Joan|Joyce|Judy|Julia|Julie|Karen|Kate|Katie|Kelly|Lily|Linda|Lisa|Lucy|Lulu|Maggie|Mandy|Mary|Mia|May|Molly|Nancy|Nina|Olivia|Patty|Peggy|Penny|Rita|Rosa|Rose|Ruby|Ruth|Sally|Sandy|Sara|Sarah|Sharon|Sherry|Sophia|Sophie|Stella|Sue|Susan|Tina|Vicky|Vivian|Wendy|Yoyo|Zoe)\b/i;
+function guessRole(lab){
+  const x=lab.trim();if(ROLE_MAP[x]&&!/^[MFR]$/.test(x))return ROLE_MAP[x];
+  if(/^(grandpa|grandfather)|爺爺|阿公|外公/i.test(x))return'gp';if(/^(grandma|grandmother)|奶奶|阿嬤|外婆/i.test(x))return'gm';
+  if(/^boy|男孩|弟弟|哥哥|^男學?生/i.test(x))return/^男學?生/.test(x)?'m':'b';if(/^girl|女孩|妹妹|姊姊|姐姐|^女學?生/i.test(x))return/^女學?生/.test(x)?'f':'g';
+  if(/爸|叔|伯|先生|^男/.test(x)||NAME_M.test(x))return'm';if(/媽|姨|姑|小姐|老師|^女/.test(x)||NAME_F.test(x))return'f';
+  return'';
+}
+function localParse(raw){
+  const omitted=[];let lines=fixGlyph(raw).replace(/\r/g,'').replace(/^【[^】\n]*】$/gm,'').split('\n').map(s=>s.replace(/[\u3000\t ]+/g,' ').trim()).filter(Boolean);
+  /* 同一行有好幾個人說話就拆開 */
+  const TURN=/\s+(?=(?:[A-DMWF]|Question|Boy|Girl|Man|Woman|Mr\.? ?[A-Z][a-z]+|Mrs\.? ?[A-Z][a-z]+|Ms\.? ?[A-Z][a-z]+|[A-Z][a-z]{1,10}|男\d?|女\d?|男生|女生|男孩|女孩)\s*[:：]\s*\S)/g;
+  lines=lines.flatMap(l=>/[:：]/.test(l)?l.split(TURN).filter(Boolean):[l]);
+  const ZHN='[一二三四五六七八九十]+';
+  const SEC=new RegExp('^(?:第\\s*(?:'+ZHN+'|\\d+)\\s*(?:大題|部分|部份)|'+ZHN+'\\s*[、.．]|[（(]\\s*'+ZHN+'\\s*[）)]|Part\\s*(?:\\d+|[A-H]\\b|One|Two|Three|Four|Five|Six|[IVX]+\\b)|Section\\s*\\w+|[IVX]+\\s*[.、．]\\s)','i');
+  const dotQ=lines.some(l=>/^(?:[（(]\s*[）)]\s*)?\d{1,2}\s*[.．、]/.test(l));
+  const QRE=[/^(?:[（(]\s*[）)]\s*)?(?:Question|Number|No\.?|Q)\s*\.?\s*(\d{1,2})\s*[.．、:：)）]?\s*(.*)$/i,/^第\s*(\d{1,2})\s*題\s*[.．、:：]?\s*(.*)$/,/^(?:[（(]\s*[）)]\s*)?(\d{1,2})\s*[.．、)）]\s*(?!\d)(.*)$/];
+  if(!dotQ)QRE.push(/^[（(]\s*(\d{1,2})\s*[)）]\s*(.*)$/);
+  const OPT=dotQ?/^(?:[（(]\s*[A-Da-d1-4]\s*[)）]|[A-Da-d]\s*[.．、)）]\s|[①②③④⑤])/:/^(?:[（(]\s*[A-Da-d]\s*[)）]|[A-Da-d]\s*[.．、)）]\s|[①②③④⑤])/;
+  const OPT_IN=/\s*(?:[（(]\s*A\s*[)）].*[（(]\s*B\s*[)）]|①.*②).*$/i;
+  const out=[];let title='',sec=null,item=null,ending=false,lastN=0;
+  const splitLang=t=>{ /* 中英寫在同一行時，切成一段英文、一段中文 */
+    if(!hasCJK(t)||!/[A-Za-z]{2}/.test(t))return[t];
+    const m=t.match(/^([^\u3400-\u9fff]*?[A-Za-z][^\u3400-\u9fff]*?)\s*([（(【「]?[\u3400-\u9fff].*)$/);
+    if(m&&/[A-Za-z]{2,}.*[A-Za-z]{2,}/.test(m[1]))return[m[1].trim(),m[2]];
+    const k=t.match(/^(.*[\u3400-\u9fff][^A-Za-z]*?)\s*([A-Za-z][^\u3400-\u9fff]*)$/);
+    if(k&&k[2].trim().split(/\s+/).length>=3)return[k[1].trim(),k[2].trim()];
+    return[t];};
+  const newSec=name=>{sec={name:name.replace(/[|｜]/g,' '),en:[],zh:[],items:[],tail:[]};out.push(sec);item=null;lastN=0;};
+  const say=t=>{out.push({say:(hasCJK(t)?'旁白: ':'英: ')+t});};
+  const addTheme=t=>splitLang(t).forEach(x=>(hasCJK(x)?sec.zh:sec.en).push(x));
+  const addText=t=>{
+    const o=t.match(OPT_IN);if(o){omitted.push(o[0].trim());t=t.slice(0,o.index).trim();if(!t)return;}
+    const m=t.match(/^([A-Za-z][A-Za-z.' ]{0,18}?\d?|[\u3400-\u9fff]{1,5}\d?)\s*[:：]\s*(.+)$/);
+    if(m&&!/^question$/i.test(m[1].trim())){
+      const lab=m[1].trim();if(/^(q|問題|問|英|英文)$/i.test(lab)){item.lines.push(['en',m[2],1]);item.open=null;return;}
+      if(/^(答案|解答|ans|answer|key|中譯|翻譯)$/i.test(lab)){omitted.push(t);return;}
+      if(!(lab in item.who)){const used=Object.values(item.who);let r=guessRole(lab);
+        if(r&&used.includes(r)){const alt={m:['m2','b'],f:['f2','g'],b:['m2','m'],g:['f2','f']}[r]||[];r=alt.find(x=>!used.includes(x))||r;}
+        if(!r)r=(used.some(x=>/^(m|m2|b|gp)$/.test(x))?['f','g','f2','m2']:used.length?['m','f2','b']:['m']).find(x=>!used.includes(x))||'m2';
+        item.who[lab]=r;}
+      item.lines.push([item.who[lab],m[2]]);return;}
+    if(hasCJK(t)){omitted.push(t);return;}
+    const last=item.lines[item.lines.length-1];
+    if(last&&!/[.?!。？！"”’)]$/.test(last[1])&&!/^question/i.test(t)){last[1]+=' '+t;return;}
+    item.lines.push(['en',t]);};
+  lines.forEach((l,li)=>{
+    if(/^[（(【\[]?\s*(提示音|叮咚|beep|鈴聲)\s*[）)】\]]?$/i.test(l)){item=null;out.push({say:'提示音'});return;}
+    if(/^[（(【\[].*(\d+\s*秒|停頓|重複|再念|再唸|播放|pause|repeat|seconds?)[^）)】\]]*[）)】\]]$/i.test(l)){omitted.push(l);return;}
+    if(/^(?=.*(班級|座號|姓名|得分|家長簽|_{3,}))(?!.*。).*$/.test(l)||/^[-–—\d\s\/]*$/.test(l)&&!/^\d{1,2}$/.test(l)){omitted.push(l);return;}
+    if(item||ending||(sec&&sec.items.length)){if(/(測驗|考試|聽力|試題).{0,6}(結束|到此)|^(this is )?the end\b|^this is the end/i.test(l)){item=null;if(!ending){ending=true;out.push({raw:'=== 結束'});}splitLang(l).forEach(say);return;}}
+    if(ending){splitLang(l).forEach(say);return;}
+    if(SEC.test(l)&&!/^[A-D]\s*[:：]/.test(l)){
+      /* 同一大題的中、英文標題可能分兩行寫 */
+      if(sec&&!sec.items.length&&hasCJK(l)!==hasCJK(sec.first||'')){addTheme(l);if(hasCJK(l))sec.name=l.replace(/[|｜]/g,' ');return;}
+      newSec((splitLang(l).find(hasCJK)||l).split(/[。.]\s*(?=\S{6})/)[0].slice(0,40));sec.first=l;addTheme(l);return;}
+    let q=null;for(const re of QRE){q=l.match(re);if(q)break;}
+    if(!q&&/^\d{1,2}$/.test(l)&&+l===lastN+1)q=[l,l,''];
+    if(q&&!(item&&OPT.test(l)&&!/^\d/.test(l))){
+      if(!sec){newSec('全部題目');}
+      item={num:q[1],lines:[],who:{}};sec.items.push(item);lastN=+q[1];if(q[2].trim()){if(OPT.test(q[2].trim()))omitted.push(q[2].trim());else addText(q[2].trim());}return;}
+    if(item){if(OPT.test(l)){omitted.push(l);return;}addText(l);return;}
+    if(sec){addTheme(l);return;}
+    if(!title&&li<4&&/測驗|試卷|試題|評量|考試|聽力稿|test|exam/i.test(l)&&!/[。.!？?！]$/.test(l)){title=l;return;}
+    splitLang(l).forEach(say);
+  });
+  const R=[];if(title)R.push('@標題 '+title);
+  out.forEach(o=>{if(o.raw){R.push('',o.raw);return;}if(o.say){R.push(o.say);return;}
+    R.push('','=== '+o.name);const en=o.en.join(' ').replace(/[|｜]/g,' '),zh=o.zh.join(' ').replace(/[|｜]/g,' ');if(en||zh)R.push('主題: '+[en,zh].filter(Boolean).join(' | '));
+    o.items.forEach(it=>{let L=it.lines;const n=L.length,k=n/2;if(n>1&&n%2===0&&L.slice(0,k).every((x,i)=>x[1]===L[k+i][1]))L=L.slice(0,k); /* 原稿寫了兩遍 */
+      R.push('Q'+it.num);if(!L.length)R.push('// ⚠ 這題沒有找到要念的內容，請補上');L.forEach(x=>R.push(ROLE_TAG[x[0]]+': '+x[1]));});});
+  const nums=new Set(out.flatMap(o=>(o.items||[]).map(i=>+i.num)));const missing=[];for(let i=1;i<=Math.max(0,...nums);i++)if(!nums.has(i))missing.push(i);
+  return{script:R.join('\n').trim(),omitted,missing,count:out.reduce((a,o)=>a+(o.items?o.items.length:0),0)};
+}
+/* ---------- 照片辨識（在瀏覽器裡執行） ---------- */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('元件載入失敗，請檢查網路'));document.head.appendChild(s);});}
+async function ocrImages(imgs,onStep){
+  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  let cur=0;onStep('準備照片辨識（第一次要下載字庫，請稍等）…');
+  const w=await Tesseract.createWorker(['eng','chi_tra'],1,{logger:m=>{if(m.status==='recognizing text')onStep(`辨識第 ${cur+1}／${imgs.length} 張… ${Math.round(m.progress*100)}%`);}});
+  const out=[];try{await w.setParameters({preserve_interword_spaces:'1'});
+    for(cur=0;cur<imgs.length;cur++){const r=await w.recognize(imgs[cur]);out.push(r.data.text.replace(/([\u3000-\u9fff\uff00-\uffef])[ ]+(?=[\u3000-\u9fff\uff00-\uffef])/g,'$1'));}}
+  finally{await w.terminate();}
+  /* 辨識常見誤認：直線或 1 其實是英文的 I */
+  return out.join('\n').replace(/(^|[\s:："“])\|(?=[\s'’])/gm,'$1I').replace(/^(\s*\d{1,2})\s*[.．]\s*1(?=\s+[a-z]|['’](?:m|ll|ve|d)\b)/gm,'$1. I').replace(/([:：]\s*)1(?=\s+(?:am|have|like|want|can|will|was|do|go|get|don)\b|['’](?:m|ll|ve|d)\b)/g,'$1I');
+}
+
+const PROMPT=`你是國小英語聽力測驗的錄音腳本編輯。請把附上的文件（文字和／或圖片）整理成「錄音腳本」，讓語音合成依國小英語學力檢測格式錄製。
+
+只輸出腳本本身：不要任何說明文字、不要 \`\`\` 程式碼框。
+
+【腳本格式】每行一個指令
+@標題 測驗名稱            （照原稿逐字抄，會在開頭由中文旁白念出來）
+=== 大題名稱 | 2人       （這一大題每題由幾個人說話：1人、2人 或 3人；提問的旁白不算）
+主題: English theme | 中文主題   （緊接在大題下一行；先念英文、再念對應的中文）
+旁白: 中文旁白要念的內容
+英: 英文配音員（與報題號同一位）要念的英文
+男: 對話中（第一位）男生的台詞
+女: 對話中（第一位）女生的台詞
+男2: 同一段對話中第二位男生的台詞
+女2: 同一段對話中第二位女生的台詞
+男孩: ／ 女孩: ／ 爺爺: ／ 奶奶:   （原稿看得出是小孩或年長者時使用）
+Q1                       （題號獨立一行；底下的 英:／男:／女: 行就是這一題要念的內容）
+提示音                    （播放叮咚提示音）
+停: 3                     （額外靜音 3 秒，少用）
+// 註解                    （不會念出來）
+
+【最重要的規則：一字不改】
+老師提供的文本就是最終版本。你的工作只有「分行」和「標示由誰念」。
+- 中文、英文都逐字照抄，包含標點、大小寫、用詞、數字寫法。
+- 不改寫、不潤飾、不翻譯、不補充、不刪減句子。
+- 就算看到錯字、拼字或文法錯誤，也照原文抄，不要修正。
+- 原稿沒有的內容一律不要加：沒有開場白就不寫開場白，沒有大題說明就不寫說明，沒有英文（或中文）主題就只寫有的那個語言，沒有結束語就不寫結束語。
+
+【整理規則】
+1. 題號由系統自動念（"Number 1."），所以原稿的題號文字（1.、Question 1、Number 1）只轉成 Q1，不要寫進台詞。每題也會自動念兩遍並留作答時間；原稿若把同一題重複寫兩遍，只寫一遍。
+2. 只放「要念出來」的內容：聽力稿的開場、注意事項、大題說明、句子、問句、對話、對話後的問題、結束語。印給學生看的選項（A/B/C、圖片、選項文字）不要放，除非原稿標示選項也要念。
+3. 對話題：依人名、稱謂或原稿的 A/B、Boy/Girl 標示判斷男女（Tom、Mr.、Dad、Boy → 男；Amy、Ms.、Mom、Girl → 女）；無法判斷時第一位用 男、第二位用 女。同性別的第二人用 男2／女2，小孩用 男孩／女孩，爺爺奶奶用 爺爺／奶奶。三個人要用三個不同代號，同一個人整段固定同一個代號。台詞前的人名標籤（例如「Amy: Hi」的 Amy:）只用來判斷角色，不寫進台詞。對話後的提問用 英:。
+4. 大題說明寫在「主題:」，英文在前、中文在後，都照抄原稿；已寫在主題的內容不要再用 旁白: 重複。
+5. 其他中文用 旁白:，其他英文用 英:。原稿標示有提示音的地方才寫「提示音」。
+6. 題號沿用原稿編號。原稿沒有測驗名稱就不要寫 @標題。
+7. 看不清楚的字不要猜，照看得到的抄，並在下一行寫「// ⚠ 這裡看不清楚」。原稿沒有某題的聽力內容時，只寫題號，下一行寫「// ⚠ 原稿沒有這題的聽力內容，請老師補上」。
+
+【格式範例】（只示範格式，裡面的句子不可以抄進結果）
+@標題 四年級英語聽力測驗
+旁白: 現在開始進行英語聽力測驗。本測驗每題都會唸兩遍，請仔細聆聽後作答。
+提示音
+=== 第一大題：辨識句意 | 1人
+主題: Part One. Listen and choose the correct picture. | 第一大題，辨識句意。請聽英語句子，選出與句意相符的圖片。
+Q1
+英: I have two black cats.
+=== 第二大題：言談理解 | 2人
+主題: Part Two. Listen to the dialogue and answer the question. | 第二大題，言談理解。請聽一段對話和一個問題，選出正確的答案。
+Q2
+男: Hi, Amy. Where are you going?
+女: I'm going to the library.
+英: Question: Where is Amy going?
+=== 結束
+英: This is the end of the listening test.
+旁白: 聽力測驗結束，請繼續作答閱讀測驗。
+提示音`;
+
+function cleanOut(t){return String(t||'').replace(/^\s*```[a-z]*\s*\n?/i,'').replace(/\n?```\s*$/,'').trim();}
+let parsing=null,lastTexts=[],localBusy=false;
+async function parseLocal(texts,imgs){
+  if(localBusy)return;localBusy=true;$('btnParse').disabled=true;$('diffBox').classList.add('hidden');
+  try{
+    let ocr='';
+    if(imgs.length){if(!STANDALONE)throw new Error('這裡無法辨識照片，請改上傳 Word、有文字的 PDF，或貼上文字');ocr=await ocrImages(imgs.slice(0,20),t=>status(t));}
+    const src=texts.concat(ocr?[ocr]:[]).join('\n');lastTexts=[src];
+    if(!src.trim()){status('沒有讀到文字。如果是掃描檔，請改上傳照片。',true);return;}
+    const r=localParse(src);script.value=r.script;lsSet('script',script.value);refresh();showDiff(src,imgs.length,r.omitted);
+    status(r.count?`完成！找到 ${r.count} 題${r.missing.length?`，但沒看到第 ${r.missing.join('、')} 題`:''}，請檢查聽力稿。`:'找不到題號。請確認每題前面有 1.、2. 這樣的編號，或直接在聽力稿補上 Q1、Q2。',!r.count||r.missing.length>0);
+  }catch(e){status('整理失敗：'+(e.message||e),true);}
+  finally{localBusy=false;$('btnParse').disabled=false;}
+}
+$('btnParse').onclick=async()=>{
+  if(parsing){parsing.abort();return;}
+  const pasteMode=!$('tab-paste').classList.contains('hidden');
+  const texts=[],imgs=[];
+  try{
+    if(pasteMode){const t=$('pasteIn').value.trim();if(!t){status('請先貼上文字。',true);return;}texts.push(t);}
+    else{
+      if(!files.length){status('請先上傳檔案。',true);return;}
+      for(const x of files){status('讀取 '+x.f.name+' …');
+        if(x.k==='img')imgs.push(await imgToJpeg(x.f,sample?1800:3000));
+        else if(x.k==='txt')texts.push(`【${x.f.name}】\n`+await x.f.text());
+        else if(x.k==='docx'){const r=await readDocx(x.f);if(r.text)texts.push(`【${x.f.name}】\n${r.text}`);imgs.push(...r.imgs);}
+        else if(x.k==='pdf'){const r=await readPdf(x.f);if(r.text)texts.push(`【${x.f.name}】\n${r.text}`);imgs.push(...r.imgs);}
+      }
+    }
+  }catch(e){status('讀檔失敗：'+(e.message||e),true);return;}
+  lastTexts=texts.slice();
+  if(!sample){await parseLocal(texts,imgs);return;}
+  let useImgs=imgs;
+  if(imgs.length){let lim=null;try{lim=await sample.limits();}catch(e){}if(lim&&!lim.images){useImgs=[];if(!texts.length){status('這裡無法傳送圖片給 Claude，請改上傳 Word 或貼上文字。',true);return;}}}
+  useImgs=useImgs.slice(0,20);
+  let input=PROMPT+'\n\n==========\n以下是老師上傳的內容：\n';
+  if(texts.length)input+='\n'+texts.join('\n\n').slice(0,80000);
+  if(useImgs.length)input+=`\n\n（另附 ${useImgs.length} 張圖片，請依序辨識圖片中的文字。）`;
+  const old=script.value;$('diffBox').classList.add('hidden');
+  const ac=new AbortController();parsing=ac;$('btnParse').textContent='■ 停止整理';status('Claude 正在整理聽力稿…');
+  try{
+    const opts={signal:ac.signal,modelTier:'default',onText:({text})=>{if(text&&!/^Thinking/i.test(text)){script.value=cleanOut(text);script.scrollTop=script.scrollHeight;}}};
+    if(useImgs.length)opts.images=useImgs;
+    const r=await sample(input,opts);
+    script.value=cleanOut(r.text);lsSet('script',script.value);refresh();showDiff(texts.join('\n'),useImgs.length);
+    const warn=(script.value.match(/⚠/g)||[]).length;
+    status('完成！請檢查聽力稿'+(warn?`，有 ${warn} 處 ⚠ 需要確認`:'')+(r.truncated?'（內容太長被截斷，請檢查結尾）':'')+'。',!!r.truncated);
+  }catch(e){
+    const c=e&&e.code;
+    if(ac.signal.aborted){status('已停止。');}
+    else if(c==='not_granted'){status('Claude 讀檔權限沒有開啟，可改用「貼上文字」後手動編輯。',true);}
+    else if(c==='rate_limited'){status('使用太頻繁，請稍等一下再試。',true);}
+    else status('整理失敗：'+((e&&e.message)||c||e),true);
+    if(!script.value.trim())script.value=old;
+    refresh();
+  }finally{parsing=null;$('btnParse').textContent='✨ 整理成聽力稿';}
+};
+
+/* ---------- 匯出 ---------- */
+function exportHtml(){
+  const p=parseScript(script.value);const title=p.title||'英語聽力測驗';
+  const vnames={};ROLES.forEach(r=>{const v=bVoices.find(x=>x.voiceURI===cfg.bv[r]);if(v)vnames[r]=v.name;});
+  const data={title,src:script.value,settings:S,voiceNames:vnames};
+  const j=JSON.stringify(data).replace(/</g,'\\u003c');
+  const body=`<div class="wrap">
+<h1 id="ttl"></h1><p class="sub">英語聽力測驗播放器・<span id="dur"></span></p>
+<div class="card"><div class="row"><button class="btn primary" id="play">▶ 播放</button><button class="btn" id="stop" disabled>■ 停止</button><button class="btn red" id="rec">⏺ 錄製成 MP3</button></div>
+<div class="now"><div class="big" id="nowBig">—</div><div id="nowTxt">按「播放」開始。</div></div><div class="bar"><i id="bar"></i></div><div class="meta"><span id="elapsed">0:00</span><span>電腦內建語音</span></div>
+<div class="status" id="status"></div><div id="links"></div></div>
+<div class="card"><b>聲音設定</b><div id="voices">載入語音中…</div><div class="row" style="margin-top:6px">英文語速 <input type="range" id="rateEn" min="0.6" max="1.3" step="0.05"> <span id="rateVal"></span></div></div>
+<div class="note"><b>錄成 MP3 的步驟</b><ol><li>請用電腦版 Chrome 或 Edge 開啟本檔案，先按「播放」試聽聲音。</li><li>按「⏺ 錄製成 MP3」，在分享視窗選<b>「整個畫面」</b>並勾選<b>「同時分享系統音訊」</b>。</li><li>播放結束後會自動下載 MP3（首次轉檔需要網路）。錄製期間請勿播放其他聲音。</li></ol></div>
+<div class="card" style="margin-top:14px"><b>聽力稿</b><div class="preview" id="preview"></div></div>
+<p class="sub" style="text-align:right">Design by Ray Chen／陳耿睿</p></div>`;
+  const html='<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escH(title)+'</title><style>'+$('exportCss').textContent+$('pvcss').textContent+'</style></head><body>'+body
+    +'<script>const DATA='+j+';<\/script><script>'+$('core').textContent+'<\/script><script>'+$('exportApp').textContent+'<\/script></body></html>';
+  return{html,title};
+}
+$('btnExport').onclick=async()=>{
+  const {html,title}=exportHtml();const st=$('exportStatus');
+  if(!downloads){st.textContent='這個檢視中無法下載檔案，請在 claude.ai 開啟此頁。';st.className='status err';return;}
+  try{await downloads.save({filename:title.replace(/[\\/:*?"<>|]/g,'_')+'.html',data:html});st.textContent='已匯出播放網頁。用 Chrome／Edge 打開即可播放或錄成 MP3。';st.className='status';}
+  catch(e){const c=e&&e.code;st.textContent=c==='declined'?'已取消下載。':c==='rate_limited'?'下載視窗已開啟，請稍候。':'匯出失敗'+(c?'（'+c+'）':'');st.className='status'+(c==='declined'?'':' err');}
+};
+$('btnMp3Help').onclick=()=>$('mp3Help').classList.toggle('hidden');
+$('btnCopy').onclick=async()=>{const st=$('exportStatus');try{await navigator.clipboard.writeText(script.value);st.textContent='已複製聽力稿。';st.className='status';}catch(e){st.textContent='無法複製，請在聽力稿框內全選後手動複製。';st.className='status err';}};
+
+/* ---------- 放在 GitHub 等一般網站時 ---------- */
+$('btnOwnAI').onclick=e=>{const b=$('ownAIBox');const o=b.classList.toggle('hidden');e.currentTarget.setAttribute('aria-expanded',!o);};
+$('btnCopyPrompt').onclick=async()=>{const s=$('copyStatus');const t=PROMPT+'\n\n==========\n以下是老師提供的內容（若有附上照片或檔案，請依序讀取其中的文字）：\n'+(($('pasteIn').value.trim()||lastTexts.join('\n')).slice(0,80000));
+  try{await navigator.clipboard.writeText(t);s.textContent='已複製';}catch(e){s.textContent='無法複製，請改用電腦版 Chrome 或 Edge';}};
+$('btnDirect').onclick=async()=>{
+  if(player&&player.running)return;refresh();
+  const st=(t,e)=>{const s=$('exportStatus');s.textContent=t;s.className='status'+(e?' err':'');};
+  const miss=missingVoices(usedSayRoles());if(miss.length){askDownload(miss,()=>$('btnDirect').click());st('請先下載還沒下載的聲音（播放區上方）。',true);return;}
+  $('btnDirect').disabled=true;$('btnRec').disabled=true;$('links').innerHTML='';
+  try{
+    const lameP=loadLame();const says=ev.filter(e=>e.k==='say');let k=0;const bufs=[];
+    for(const e of ev){if(e.k!=='say'){bufs.push(null);continue;}st(`產生聲音中 ${++k}／${says.length}…`);const w=voiceFor(e.role).slice(2);bufs.push(await piperBuffer(w,e.role,e.text));}
+    const SR=22050;let t=0.5;const plan=[];
+    ev.forEach((e,i)=>{if(e.k==='say'){const pr=piperParams(e.role).pr;plan.push(['s',t,bufs[i],pr]);t+=bufs[i].duration/pr;}else if(e.k==='pause')t+=e.ms/1000;else if(e.k==='beep'){plan.push(['b',t]);t+=1.05;}});
+    t+=0.8;st('合成整份音檔…');
+    const oc=new OfflineAudioContext(1,Math.ceil(t*SR),SR);
+    plan.forEach(([k,at,b,pr])=>{if(k==='s'){const s=oc.createBufferSource();s.buffer=b;s.playbackRate.value=pr;s.connect(oc.destination);s.start(at);}
+      else[[988,0],[784,0.34]].forEach(([f,d])=>{const o=oc.createOscillator(),g=oc.createGain();o.frequency.value=f;g.gain.setValueAtTime(0.0001,at+d);g.gain.linearRampToValueAtTime(0.35,at+d+0.02);g.gain.exponentialRampToValueAtTime(0.0008,at+d+0.6);o.connect(g).connect(oc.destination);o.start(at+d);o.stop(at+d+0.65);});});
+    const out=await oc.startRendering();const f=out.getChannelData(0);
+    const title=parseScript(script.value).title||'英語聽力測驗';const base=title.replace(/[\\/:*?"<>|]/g,'_');st('轉成 MP3…');
+    if(await lameP){offer(toMp3(f,SR),base+'.mp3',$('links'));st(`完成！MP3 已下載（長度 ${fmtTime(t*1000)}）。若沒有自動下載，請點下方連結。`);}
+    else{offer(toWav(f,SR),base+'.wav',$('links'));st('無法載入 MP3 轉檔程式（可能沒有網路），已改存成 WAV。',true);}
+  }catch(e){st('產生失敗：'+((e&&e.message)||'請重新整理頁面再試'),true);}
+  finally{$('btnDirect').disabled=false;$('btnRec').disabled=false;}
+};
+$('btnRec').onclick=()=>{
+  if(player&&player.running)return;
+  recordMp3({title:parseScript(script.value).title||'英語聽力測驗',status:(t,err)=>{const s=$('exportStatus');s.textContent=t;s.className='status'+(err?' err':'');},links:$('links'),
+    run:()=>new Promise(res=>startPlay(null,res)),setUI:r=>{$('btnRec').disabled=r;$('btnExport').disabled=r;}});
+};
+if(STANDALONE){
+  ['privacy','ownAI','btnRec','mp3Direct'].forEach(i=>$(i).classList.remove('hidden'));['mp3Via','engineRow'].forEach(i=>$(i).classList.add('hidden'));
+  $('btnMp3Help').textContent='🎧 錄 MP3 的步驟';$('btnDirect').classList.add('hidden');$('btnExport').classList.remove('primary');
+  downloads={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/html'}));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);}};
+}
+/* ---------- 啟動 ---------- */
+buildSettings();refresh();
+document.querySelectorAll('#engineSeg button')[0].disabled=true;
+setEngine('browser');
+Promise.all([browserVoicesReady(),piperOn()?piperScan():null]).then(([vs])=>{bVoices=vs;const def=defaultBrowserVoices(vs);ROLES.forEach(r=>{const keepP=piperOn()&&String(cfg.bv[r]).startsWith('p:')&&PV[cfg.bv[r].slice(2)];if(!keepP&&(!cfg.bv[r]||!vs.some(v=>v.voiceURI===cfg.bv[r])))cfg.bv[r]=def[r];if(!cfg.cv[r]||(cfg.cv[r].startsWith('b:')&&!vs.some(v=>'b:'+v.voiceURI===cfg.cv[r])))cfg.cv[r]=cfg.bv[r]?'b:'+cfg.bv[r]:({m2:'buttery',f2:'airy',b:'airy',g:'glassy',gp:'rounded',gm:'buttery'}[r]||'buttery');});buildVoices();});
+if(window.claude&&claude.use){
+  claude.use('tts').then(t=>{tts=t;const b=document.querySelector('#engineSeg [data-eng=claude]');if(t){b.disabled=false;const pref=lsGet('engine2','claude');setEngine(pref==='browser'?'browser':'claude');try{t.onState(({state})=>{});}catch(e){}}else{b.title='這個檢視不支援 Claude 語音';}}).catch(()=>{});
+  claude.use('sample').then(s=>{sample=s;}).catch(()=>{});
+  claude.use('downloads').then(d=>{downloads=d;if(!d)$('btnExport').title='這個檢視無法下載';}).catch(()=>{});
+}
+})();
+</script>
+</body>
+</html>
