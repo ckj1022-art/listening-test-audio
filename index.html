@@ -116,6 +116,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .pstat .ok{color:#1f6b3a;font-weight:700}.pstat .warn{color:#8a4b00}
 .pstat progress{width:120px;height:8px;accent-color:var(--navy)}
 #playNote{margin-top:10px;background:#fff4d6;border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.how{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.how>div{background:#f8f4ea;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.how span{color:var(--ink2)}.how p{margin:0;color:var(--ink2)}
+.how pre{margin:6px 0 0;background:#fff;border-radius:8px;padding:8px 10px;font-family:"JetBrains Mono","Noto Sans TC",monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 a.dl{display:inline-block;margin:6px 8px 0 0;font-weight:700;color:#a83222}
 @media (max-width:520px){.tone{grid-column:1 / 3}}
 </style>
@@ -169,6 +173,23 @@ a.dl{display:inline-block;margin:6px 8px 0 0;font-weight:700;color:#a83222}
       <span class="status" id="parseStatus" aria-live="polite"></span>
     </div>
     <div class="hint">文字一律照你的原稿，不改寫、不補句子、不修正錯字，只做分行和標示由誰念。<span id="privacy" class="hidden">檔案在你的瀏覽器裡讀取，不會上傳到伺服器。</span></div>
+    <details class="fmt" id="howto">
+      <summary>聽力稿怎麼寫，才會分成兩人、三人對話？</summary>
+      <div class="how">
+        <div><b>一題裡有兩個人</b><span>每句前面寫 A: B:，寫在同一行也可以</span><pre>1. A: What color is it? B: It’s red.</pre></div>
+        <div><b>一問一答，沒寫 A、B</b><span>問句後面接回答，會自動換成另一個人念</span><pre>1. Would you like some steak? Yes, please.</pre></div>
+        <div><b>短文對話，後面接題目</b><span>先寫 Part A，再寫對話，用 Question 隔開題目</span><pre>Part A
+A: Would you like some French fries?
+B: Yes, please.
+Question
+1. What do the girls like to eat?</pre></div>
+        <div><b>三人以上</b><span>用 A: B: C: 往下排，每個字母一種聲音</span><pre>Part A
+A: Let's have dinner.
+B: What time do you have lunch, Jim?
+C: I have lunch at twelve.</pre></div>
+        <p>同一題寫兩遍（<code>sour, sour</code>）只會留一遍，因為系統本來就會念兩遍。配分（10%）不會念出來。對話裡叫到名字或稱呼時（Yes, Mom.／Hi, Nancy!），會依名字選男聲或女聲。</p>
+      </div>
+    </details>
     <div id="ownAI" class="hidden">
       <button class="linkb" id="btnOwnAI" aria-expanded="false">照片辨識不準、或分得不對？改用你自己的 AI 整理</button>
       <div class="note hidden" id="ownAIBox"><ol style="margin-top:0">
@@ -198,6 +219,8 @@ a.dl{display:inline-block;margin:6px 8px 0 0;font-weight:700;color:#a83222}
         <tr><td><code>A: …</code> <code>B: …</code> <code>C: …</code></td><td>原稿的 A、B、C 代表不同的人，會自動用不同聲音（A 男聲、B 女聲、C 女孩），「A:」本身不念</td></tr>
         <tr><td><code>男2: …</code>／<code>女2: …</code></td><td>第二位男生／女生（例如兩個女生對話、或有小孩），用不同聲音區分</td></tr>
         <tr><td><code>男孩:</code> <code>女孩:</code> <code>爺爺:</code> <code>奶奶:</code></td><td>其他角色聲音</td></tr>
+        <tr><td><code>短文: Part A</code></td><td>短文對話。下面接 男:／女: 的台詞，先念「Part A」，整段再念兩遍</td></tr>
+        <tr><td><code>提問: Question</code></td><td>短文念完後、題目開始前念一次，下面再接 Q1、Q2</td></tr>
         <tr><td><code>提示音</code></td><td>播放「叮咚」提示音</td></tr>
         <tr><td><code>停: 3</code></td><td>額外靜音 3 秒</td></tr>
         <tr><td><code>// …</code></td><td>註解，不會念出來</td></tr>
@@ -283,7 +306,7 @@ const CAST_ROLES=['en'].concat(SPEAK_ROLES);
 const DEFAULT_CAST={1:['en'],2:['m','f'],3:['m','f','g']};
 /* 音色區分：pitch 只對瀏覽器語音有效；rate 是在英文語速上再乘的倍數 */
 const DEFAULT_TONE={zh:{pitch:1,rate:1},en:{pitch:1,rate:1},m:{pitch:0.8,rate:0.96},f:{pitch:1.2,rate:1},m2:{pitch:1,rate:1.06},f2:{pitch:1.05,rate:0.94},b:{pitch:1.35,rate:1.06},g:{pitch:1.6,rate:1.04},gp:{pitch:0.6,rate:0.86},gm:{pitch:0.88,rate:0.86}};
-const DEFAULT_SETTINGS={repeats:2,afterNum:1,betweenLines:0.6,gapSingle:1.5,gapDialogue:2,answer:5,sayTitle:true,themeMode:'en-zh',themeGap:0.8,afterZh:1.2,afterLine:0.8,startBeep:false,rateEn:0.85,rateZh:1};
+const DEFAULT_SETTINGS={repeats:2,repPassage:2,afterNum:1,betweenLines:0.6,gapSingle:1.5,gapDialogue:2,answer:5,sayTitle:true,themeMode:'en-zh',themeGap:0.8,afterZh:1.2,afterLine:0.8,startBeep:false,rateEn:0.85,rateZh:1};
 function toneOf(S,role){const t=(S.tone&&S.tone[role])||DEFAULT_TONE[role]||{pitch:1,rate:1};return{pitch:+t.pitch||1,rate:+t.rate||1};}
 function escH(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function hasCJK(s){return /[\u3400-\u9fff]/.test(s);}
@@ -308,6 +331,9 @@ function parseScript(src){
     if((m=line.match(/^(?:Q|q|第)\s*(\d+)\s*題?\s*[.、:：)）]?\s*(.*)$/))){
       item={t:'item',num:m[1],mode:section?section.mode:'single',lines:[]};out.blocks.push(item);if(section)section.items.push(item);
       if(m[2])pushLine(m[2]);continue;}
+    if((m=line.match(/^短文\s*(?:[:：]\s*(.*))?$/))){
+      const lab=(m[1]||'').trim();item={t:'item',passage:true,label:lab,num:lab||'短文',mode:'dialogue',lines:[]};out.blocks.push(item);if(section){section.items.push(item);section.hasPassage=true;}continue;}
+    if((m=line.match(/^提問\s*[:：]\s*(.+)$/))){item=null;out.blocks.push({t:'say',role:hasCJK(m[1])?'zh':'en',text:m[1].trim(),ln,ask:true});continue;}
     if((m=line.match(/^停\s*[:：]?\s*([\d.]+)\s*秒?$/))){out.blocks.push({t:'pause',sec:parseFloat(m[1])||1});continue;}
     if(/^(提示音|叮咚|\[?beep\]?)$/i.test(line)){item=null;out.blocks.push({t:'beep'});continue;}
     pushLine(line);
@@ -338,9 +364,12 @@ function suggestCast(sec,n){
 function applyCast(sec){
   const n=sec.people;const cast=(sec.cast||suggestCast(sec,n)).slice(0,n);
   DEFAULT_CAST[3].concat(SPEAK_ROLES).forEach(r=>{if(cast.length<n&&!cast.includes(r))cast.push(r);});
-  sec.cast=cast;sec.short=0;
+  sec.cast=cast;sec.short=0;sec.fixed=0;
+  const multi=sec.hasPassage||sec.items.some(it=>new Set(talkLines(it).map(l=>l.role)).size>1);
   sec.items.forEach((it,ii)=>{
-    const tl=talkLines(it);tl.forEach(l=>{l.src=l.role;});
+    const tl=talkLines(it);
+    /* 同一大題混有單句和對話時，單句仍由報題的英文聲音念 */
+    if(n>1&&multi&&!it.passage&&tl.every(l=>l.role==='en'))return;tl.forEach(l=>{l.src=l.role;});
     if(!tl.length)return;
     if(n===1){tl.forEach(l=>l.role=cast[0]);return;}
     if(tl.length===1){tl[0].role=cast[ii%n];return;}
@@ -350,6 +379,7 @@ function applyCast(sec){
     let prev=null;
     tl.forEach(l=>{l.role=map[l.src]||cast.find(c=>c!==prev);prev=l.role;});
     if(uniq.length===1&&n>1)tl.forEach((l,i)=>{l.role=cast[i%n];});
+    if(uniq.length>1&&uniq.length<n){sec.fixed++;return;} /* 原稿已標明是幾個人，就照原稿 */
     /* 人數不夠時，從台詞較多的人那裡撥最後一句給還沒說話的人 */
     cast.forEach(c=>{if(tl.some(l=>l.role===c))return;
       const cnt={};tl.forEach(l=>cnt[l.role]=(cnt[l.role]||0)+1);
@@ -382,12 +412,15 @@ function buildTimeline(parsed,S){
     else if(b.t==='item'){
       if(!b.lines.length)return;
       const dlg=b.mode==='dialogue'||b.lines.some(l=>SPEAK_ROLES.includes(l.role)&&b.lines.length>1);
-      ev.push({k:'say',role:'en',text:`Number ${b.num}.`,bi,num:b.num,phase:'num'});P(S.afterNum,bi);
-      for(let r=0;r<S.repeats;r++){
+      if(!b.passage){ev.push({k:'say',role:'en',text:`Number ${b.num}.`,bi,num:b.num,phase:'num'});P(S.afterNum,bi);}
+      else if(b.label){ev.push({k:'say',role:hasCJK(b.label)?'zh':'en',text:b.label,bi,num:b.num,phase:'num'});P(S.afterNum,bi);}
+      const reps=b.passage?(S.repPassage||S.repeats):S.repeats;
+      for(let r=0;r<reps;r++){
         b.lines.forEach((l,li)=>{ev.push({k:'say',role:l.role,text:l.text,bi,li,num:b.num,rep:r});if(li<b.lines.length-1)P(S.betweenLines,bi);});
-        if(r<S.repeats-1)ev.push({k:'pause',ms:(dlg?S.gapDialogue:S.gapSingle)*1000,bi,num:b.num,label:'兩遍之間停頓'});
+        if(r<reps-1)ev.push({k:'pause',ms:(dlg?S.gapDialogue:S.gapSingle)*1000,bi,num:b.num,label:'兩遍之間停頓'});
       }
-      ev.push({k:'pause',ms:S.answer*1000,bi,num:b.num,label:'作答時間'});
+      const nx=parsed.blocks[bi+1];const toAsk=b.passage&&nx&&(nx.ask||(nx.t==='item'&&!nx.passage)); /* 短文後面接提問就不用留作答時間 */
+      ev.push({k:'pause',ms:(toAsk?S.gapDialogue:S.answer)*1000,bi,num:b.num,label:toAsk?'短文後停頓':'作答時間'});
     }
   });
   return ev;
@@ -511,7 +544,7 @@ function renderPreview(el,parsed,onPlayFrom){
     else if(b.t==='pause'){d.className='pv-misc';d.textContent=`⏱ 靜音 ${b.sec} 秒`;}
     else if(b.t==='beep'){d.className='pv-misc';d.textContent='🔔 提示音';}
     else if(b.t==='item'){d.className='pv-item';
-      d.innerHTML=`<div class="pv-q"><span class="pv-num">${escH(b.num)}</span>${onPlayFrom?'<button class="pv-play" title="從這題開始播放">▶</button>':''}</div><div class="pv-lines">${b.lines.map((l,li)=>`<div class="pv-line ${l.role}" data-li="${li}">${chipH(l.role)}<span>${escH(l.text)}</span></div>`).join('')||'<div class="pv-warn">（這題沒有要念的內容，會略過）</div>'}</div>`;
+      d.innerHTML=`<div class="pv-q"><span class="pv-num">${escH(b.passage?((b.label.match(/([A-Z])\.?$/)||[])[1]||'文'):b.num)}</span>${onPlayFrom?'<button class="pv-play" title="從這題開始播放">▶</button>':''}</div><div class="pv-lines">${b.lines.map((l,li)=>`<div class="pv-line ${l.role}" data-li="${li}">${chipH(l.role)}<span>${escH(l.text)}</span></div>`).join('')||'<div class="pv-warn">（這題沒有要念的內容，會略過）</div>'}</div>`;
       if(onPlayFrom)d.querySelector('.pv-play').onclick=()=>onPlayFrom(bi);}
     el.appendChild(d);map.set(bi,d);});
   if(!parsed.blocks.length&&!parsed.title)el.innerHTML='<div class="pv-misc">（聽力稿是空的）</div>';
@@ -526,12 +559,13 @@ function highlightPreview(root,map,e){
   if(dr.top<r.top||dr.bottom>r.bottom)root.scrollTop+=dr.top-r.top-r.height/3;
 }
 function describeEvent(e,S){
+  const Q=/^\d/.test(e.num)?'Q'+e.num:e.num;
   if(e.k==='mark')return{big:'—',txt:e.label};
   if(e.k==='beep')return{big:'🔔',txt:'提示音'};
   if(e.num!=null){
-    if(e.phase==='num')return{big:'Q'+e.num,txt:'報題號：'+e.text};
-    if(e.k==='say')return{big:'Q'+e.num,txt:`第 ${e.rep+1} 遍・${ROLE_NAME[e.role]}：${e.text}`};
-    if(e.k==='pause')return{big:'Q'+e.num,txt:`${e.label||'停頓'}（${Math.round(e.ms/100)/10} 秒）`};
+    if(e.phase==='num')return{big:Q,txt:'報題：'+e.text};
+    if(e.k==='say')return{big:Q,txt:`第 ${e.rep+1} 遍・${ROLE_NAME[e.role]}：${e.text}`};
+    if(e.k==='pause')return{big:Q,txt:`${e.label||'停頓'}（${Math.round(e.ms/100)/10} 秒）`};
   }
   if(e.k==='say')return{big:ROLE_NAME[e.role],txt:e.text};
   if(e.k==='pause')return{big:'⏱',txt:`${e.label||'停頓'}（${Math.round(e.ms/100)/10} 秒）`};
@@ -672,6 +706,7 @@ const script=$('script');script.value=lsGet('script',DEMO);
 /* ---------- 設定欄位 ---------- */
 const FIELDS=[
   ['repeats','每題唸幾遍','number',1,4,1],
+  ['repPassage','短文對話唸幾遍','number',1,4,1],
   ['sayTitle','開頭念測驗標題','select',[['true','念（中文由旁白念）'],['false','不念']]],
   ['themeMode','大題主題念法','select',[['en-zh','先英文，再中文'],['zh','只念中文'],['en','只念英文']]],
   ['afterNum','報題號後停頓（秒）','number',0,5,0.5],
@@ -689,7 +724,7 @@ function buildSettings(){
   FIELDS.forEach(([k,label,type,a,b,step])=>{
     const f=document.createElement('label');f.className='fld';
     if(type==='select'){f.innerHTML=`<span>${label}</span><select>${a.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`;const s=f.querySelector('select');s.value=String(S[k]);s.onchange=()=>{S[k]=s.value==='true'?true:s.value==='false'?false:s.value;saveS();};}
-    else{f.innerHTML=`<span>${label}</span><input type="number" min="${a}" max="${b}" step="${step}">`;const i=f.querySelector('input');i.value=S[k];i.onchange=()=>{let v=parseFloat(i.value);if(isNaN(v))v=DEFAULT_SETTINGS[k];v=Math.min(b,Math.max(a,v));if(k==='repeats')v=Math.round(v);S[k]=v;i.value=v;saveS();};}
+    else{f.innerHTML=`<span>${label}</span><input type="number" min="${a}" max="${b}" step="${step}">`;const i=f.querySelector('input');i.value=S[k];i.onchange=()=>{let v=parseFloat(i.value);if(isNaN(v))v=DEFAULT_SETTINGS[k];v=Math.min(b,Math.max(a,v));if(k==='repeats'||k==='repPassage')v=Math.round(v);S[k]=v;i.value=v;saveS();};}
     box.appendChild(f);});
 }
 function saveS(){lsSet('settings',S);refresh();}
@@ -798,7 +833,7 @@ function refresh(){
   ev=buildTimeline(parsed,S);est=ev.map(e=>estMs(e,S));total=est.reduce((a,b)=>a+b,0);
   if(piperOn()&&typeof updateDirect==='function')updateDirect();
   renderSecs();if([...usedRoles()].sort().join()!==shownKey)buildVoices();
-  const n=parsed.blocks.filter(b=>b.t==='item').length;
+  const n=parsed.blocks.filter(b=>b.t==='item'&&!b.passage).length;
   $('durEst').textContent=`共 ${n} 題・預估 ${fmtTime(total)}`;
 }
 /* ---------- 每個大題的設定 ---------- */
@@ -819,12 +854,13 @@ function renderSecs(){
   list.forEach((s,i)=>{
     const n=s.people||s.auto,cast=s.cast||suggestCast(s,n),th=themeOf(s),open=castOpen.has(i);
     const d=document.createElement('div');d.className='sec';
-    d.innerHTML=`<div class="sec-top"><div class="sec-name">${escH(s.name||'（未命名大題）')}<small>${s.items.length} 題</small></div>
+    d.innerHTML=`<div class="sec-top"><div class="sec-name">${escH(s.name||'（未命名大題）')}<small>${[s.items.filter(x=>x.passage).length?s.items.filter(x=>x.passage).length+' 段對話':'',s.items.filter(x=>!x.passage).length?s.items.filter(x=>!x.passage).length+' 題':''].filter(Boolean).join('・')}</small></div>
       <div class="ppl" role="group" aria-label="幾人對話">${[1,2,3].map(k=>`<button data-n="${k}" aria-pressed="${k===n}">${'一二三'[k-1]}人${k>1?'對話':''}</button>`).join('')}</div></div>
       <div class="theme"><label for="ten${i}">英文</label><textarea id="ten${i}" rows="1" lang="en" placeholder="原稿沒有英文，就只念中文（可自行輸入）">${escH(th.en)}</textarea>
       <label for="tzh${i}">中文</label><textarea id="tzh${i}" rows="1" placeholder="原稿沒有中文，就只念英文（可自行輸入）">${escH(th.zh)}</textarea></div>
       <button class="linkb" aria-expanded="${open}">誰來念：${cast.map(r=>ROLE_NAME[r]).join('、')}</button>
       ${open?`<div class="castrow">${cast.map((r,k)=>`<label>第 ${k+1} 人 <select data-k="${k}">${CAST_ROLES.map(x=>`<option value="${x}"${x===r?' selected':''}${x!==r&&cast.includes(x)?' disabled':''}>${ROLE_NAME[x]}</option>`).join('')}</select></label>`).join('')}</div>`:''}
+      ${s.fixed?`<div class="sec-note">有 ${s.fixed} 段對話原稿只有 2 個人，照原稿由 2 個人念。</div>`:''}
       ${s.short?`<div class="sec-note">有 ${s.short} 題的句子太少，分不出 ${n} 個人，會由較少的人念。可在聽力稿補上台詞。</div>`:''}`;
     d.querySelectorAll('.ppl button').forEach(b=>b.onclick=()=>{const k=+b.dataset.n;editScript(L=>{L[s.ln]=headerLine(s,k,suggestCast(s,k));});const nb=document.querySelectorAll('#secs .sec')[i];nb&&nb.querySelector(`[data-n="${k}"]`).focus();});
     const ta=d.querySelectorAll('textarea');ta.forEach(t=>t.onchange=()=>{const en=ta[0].value,zh=ta[1].value;setTimeout(()=>{const c=secList()[i];if(c)editScript(L=>writeTheme(L,c,en,zh));},150);});
@@ -847,7 +883,7 @@ function notInSource(src,scr){
   const ok=t=>{const x=flat(t);return !x||F.includes(x);};
   const chk=(t)=>{if(!t||ok(t))return;const seg=t.match(/[^。？！.?!]+[。？！.?!]*/g)||[t];const b=seg.flatMap(s=>ok(s)?[]:s.trim().split(/\s+(?=[\u3400-\u9fff（(「【])/)).filter(s=>!ok(s)).map(s=>s.trim());if(b.length)bad.push(b.join(' '));};
   const ps=parseScript(scr);chk(ps.title);
-  ps.blocks.forEach(b=>{if(b.t==='theme'){chk(b.en);chk(b.zh);}else if(b.t==='say')chk(b.text);else if(b.t==='item')b.lines.forEach(l=>chk(l.text));});
+  ps.blocks.forEach(b=>{if(b.t==='theme'){chk(b.en);chk(b.zh);}else if(b.t==='say')chk(b.text);else if(b.t==='item'){chk(b.label);b.lines.forEach(l=>chk(l.text));}});
   return bad;
 }
 function showDiff(src,imgN,omitted){
@@ -855,7 +891,7 @@ function showDiff(src,imgN,omitted){
   if(imgN){box.innerHTML='<b>內容來自照片或掃描檔，無法自動比對。</b>請對照原稿看一遍聽力稿。';}
   else if(bad.length){box.innerHTML=`<b>有 ${bad.length} 句和原稿不完全相同，請確認：</b><ol>${bad.map(x=>`<li>${escH(x)}</li>`).join('')}</ol>`;}
   else box.innerHTML='<b>✓ 已逐句比對，要念的文字都和原稿相同。</b>';
-  if(omitted&&omitted.length)box.innerHTML+=`<details style="margin-top:6px"><summary>有 ${omitted.length} 行沒有放進聽力稿（選項、姓名欄、錄音註記等），點開檢查</summary><ol>${omitted.map(x=>`<li>${escH(x)}</li>`).join('')}</ol></details>`;
+  if(omitted&&omitted.length)box.innerHTML+=`<details style="margin-top:6px"><summary>有 ${omitted.length} 行沒有放進聽力稿（配分、選項、姓名欄、錄音註記等），點開檢查</summary><ol>${omitted.map(x=>`<li>${escH(x)}</li>`).join('')}</ol></details>`;
   box.classList.remove('hidden');
 }
 let demoT=null;$('btnDemo').onclick=()=>{const b=$('btnDemo');if(!demoT&&script.value.trim()&&script.value!==DEMO){b.textContent='會蓋掉目前的聽力稿，再按一次確定';demoT=setTimeout(()=>{demoT=null;b.textContent='載入範例';},4000);return;}clearTimeout(demoT);demoT=null;b.textContent='載入範例';if(player&&player.running)return;script.value=DEMO;lsSet('script',DEMO);refresh();};
@@ -1090,6 +1126,29 @@ function guessRole(lab){
   if(/爸|叔|伯|先生|^男/.test(x)||NAME_M.test(x))return'm';if(/媽|姨|姑|小姐|老師|^女/.test(x)||NAME_F.test(x))return'f';
   return'';
 }
+/* 原稿已寫兩遍（sour, sour／Come here. Come here.）只留一遍 */
+function onceOnly(t){const m=t.match(/^(.+?)[,，]?\s+\1$/);return m?m[1]:t;}
+/* 對話中叫到的名字、稱呼，用來判斷 A、B、C 是男是女 */
+function inferLetters(lines){
+  const labs=[...new Set(lines.map(l=>l.lab).filter(Boolean))];if(!labs.length||!labs.every(x=>/^[A-Ea-e]$/.test(x)))return null;
+  const hint={};const kind=w=>/^girls?$/i.test(w)?'g':/^boys?$/i.test(w)?'b':/^(grandpa|grandfather)$/i.test(w)?'gp':/^(grandma|grandmother)$/i.test(w)?'gm':NAME_M.test(w)&&!/^(man|m|will|may)$/i.test(w)?'m':NAME_F.test(w)&&!/^(w|f|may|woman)$/i.test(w)?'f':'';
+  lines.forEach((l,i)=>{if(!l.lab)return;const put=(who,w)=>{const k=kind(w);if(who&&k&&!hint[who])hint[who]=k;};
+    const self=l.t.match(/\b(?:I[’']m|I am|My name is|My name[’']s)\s+([A-Z][a-z]+)/);if(self)put(l.lab,self[1]);
+    const other=labs.length===2?labs.find(x=>x!==l.lab):((lines[i+1]&&lines[i+1].lab!==l.lab&&lines[i+1].lab)||(lines[i-1]&&lines[i-1].lab));
+    for(const m of l.t.matchAll(/,\s*([A-Za-z]+)(?=\s*[.!?,])|(?:^|[.!?]\s+)([A-Z][a-z]+)(?=,)/g))put(other,m[1]||m[2]);});
+  if(!Object.keys(hint).length)return null;
+  const map={},used=()=>Object.values(map);const alt={m:['m','m2','b'],f:['f','f2','g'],g:['g','f2','f'],b:['b','m2','m'],gp:['gp','m2'],gm:['gm','f2']};
+  labs.filter(x=>hint[x]).forEach(x=>{map[x]=alt[hint[x]].find(r=>!used().includes(r))||hint[x];});
+  labs.filter(x=>!hint[x]).forEach(x=>{const d=LETTER_ROLE[x.toUpperCase()];map[x]=[d,'m','f','g','m2','f2'].find(r=>!used().includes(r))||d;});
+  return map;
+}
+/* 沒標 A、B 的一問一答：問句給第一人，回答給第二人 */
+function splitQA(t){
+  const s=t.match(/[^.?!]+[.?!]+["”’)]*\s*|[^.?!]+$/g);if(!s||s.length<2)return null;
+  const q=s.map(x=>/\?["”’)]*\s*$/.test(x));const k=q.lastIndexOf(true);
+  if(k<0||k===s.length-1||q.filter(Boolean).length!==1)return null;
+  return[s.slice(0,k+1).join('').trim(),s.slice(k+1).join('').trim()];
+}
 function localParse(raw){
   const omitted=[];let lines=fixGlyph(raw).replace(/\r/g,'').replace(/^【[^】\n]*】$/gm,'').split('\n').map(s=>s.replace(/[\u3000\t ]+/g,' ').trim()).filter(Boolean);
   /* 同一行有好幾個人說話就拆開 */
@@ -1102,6 +1161,8 @@ function localParse(raw){
   if(!dotQ)QRE.push(/^[（(]\s*(\d{1,2})\s*[)）]\s*(.*)$/);
   const OPT=dotQ?/^(?:[（(]\s*[A-Da-d1-4]\s*[)）]|[A-Da-d]\s*[.．、)）]\s|[①②③④⑤])/:/^(?:[（(]\s*[A-Da-d]\s*[)）]|[A-Da-d]\s*[.．、)）]\s|[①②③④⑤])/;
   const OPT_IN=/\s*(?:[（(]\s*A\s*[)）].*[（(]\s*B\s*[)）]|①.*②).*$/i;
+  const SCORE=/\s*[（(][^()（）]*\d+\s*(?:%|％|分)[^()（）]*[)）]/g;const SUB=/^(?:Part|Passage|Dialogue)\s*[A-H]\s*[.:：]?$/i;const LAB=/^(?:[A-E]|[A-Z][a-z]{1,10}|[\u3400-\u9fff]{1,4}\d?)\s*[:：]\s*\S/;
+  let twice=0,inQ=false,qn=0,qNum=false;
   const out=[];let title='',sec=null,item=null,ending=false,lastN=0;
   const splitLang=t=>{ /* 中英寫在同一行時，切成一段英文、一段中文 */
     if(!hasCJK(t)||!/[A-Za-z]{2}/.test(t))return[t];
@@ -1110,9 +1171,10 @@ function localParse(raw){
     const k=t.match(/^(.*[\u3400-\u9fff][^A-Za-z]*?)\s*([A-Za-z][^\u3400-\u9fff]*)$/);
     if(k&&k[2].trim().split(/\s+/).length>=3)return[k[1].trim(),k[2].trim()];
     return[t];};
-  const newSec=name=>{sec={name:name.replace(/[|｜]/g,' '),en:[],zh:[],items:[],tail:[]};out.push(sec);item=null;lastN=0;};
+  const newSec=name=>{sec={name:name.replace(/[|｜]/g,' '),en:[],zh:[],items:[],tail:[]};out.push(sec);item=null;lastN=0;inQ=false;};
+  const passage=lab=>{item={passage:true,label:lab,num:'',lines:[],who:{}};sec.items.push(item);inQ=false;lastN=0;};
   const say=t=>{out.push({say:(hasCJK(t)?'旁白: ':'英: ')+t});};
-  const addTheme=t=>splitLang(t).forEach(x=>(hasCJK(x)?sec.zh:sec.en).push(x));
+  const addTheme=t0=>splitLang(t0.replace(SCORE,x=>{omitted.push(x.trim());return'';}).trim()).filter(Boolean).forEach(x=>(hasCJK(x)?sec.zh:sec.en).push(x));
   const addText=t=>{
     const o=t.match(OPT_IN);if(o){omitted.push(o[0].trim());t=t.slice(0,o.index).trim();if(!t)return;}
     const m=t.match(/^([A-Za-z][A-Za-z.' ]{0,18}?\d?|[\u3400-\u9fff]{1,5}\d?)\s*[:：]\s*(.+)$/);
@@ -1123,7 +1185,7 @@ function localParse(raw){
         if(r&&used.includes(r)){const alt={m:['m2','b'],f:['f2','g'],b:['m2','m'],g:['f2','f']}[r]||[];r=alt.find(x=>!used.includes(x))||r;}
         if(!r)r=(used.some(x=>/^(m|m2|b|gp)$/.test(x))?['f','g','f2','m2']:used.length?['m','f2','b']:['m']).find(x=>!used.includes(x))||'m2';
         item.who[lab]=r;}
-      item.lines.push([item.who[lab],m[2]]);return;}
+      item.lines.push(Object.assign([item.who[lab],m[2]],{lab}));return;}
     if(hasCJK(t)){omitted.push(t);return;}
     const last=item.lines[item.lines.length-1];
     if(last&&!/[.?!。？！"”’)]$/.test(last[1])&&!/^question/i.test(t)){last[1]+=' '+t;return;}
@@ -1134,15 +1196,22 @@ function localParse(raw){
     if(/^(?=.*(班級|座號|姓名|得分|家長簽|_{3,}))(?!.*。).*$/.test(l)||/^[-–—\d\s\/]*$/.test(l)&&!/^\d{1,2}$/.test(l)){omitted.push(l);return;}
     if(item||ending||(sec&&sec.items.length)){if(/(測驗|考試|聽力|試題).{0,6}(結束|到此)|^(this is )?the end\b|^this is the end/i.test(l)){item=null;if(!ending){ending=true;out.push({raw:'=== 結束'});}splitLang(l).forEach(say);return;}}
     if(ending){splitLang(l).forEach(say);return;}
+    /* 大題底下的 Part A、Part B 是短文對話，不是新的大題 */
+    if(sec&&SUB.test(l)&&!SUB.test(sec.first||'')){passage(l);return;}
+    if(sec&&(sec.items.some(x=>x.passage))&&/^(questions?|問題|提問)\s*[:：.]?$/i.test(l)){sec.items.push({ask:l});item=null;inQ=true;qn=0;qNum=false;lastN=0;return;}
+    if(sec&&!item&&!inQ&&LAB.test(l)&&/^[A-E]\s*[:：]/.test(l))passage('');
     if(SEC.test(l)&&!/^[A-D]\s*[:：]/.test(l)){
       /* 同一大題的中、英文標題可能分兩行寫 */
       if(sec&&!sec.items.length&&hasCJK(l)!==hasCJK(sec.first||'')){addTheme(l);if(hasCJK(l))sec.name=l.replace(/[|｜]/g,' ');return;}
-      newSec((splitLang(l).find(hasCJK)||l).split(/[。.]\s*(?=\S{6})/)[0].slice(0,40));sec.first=l;addTheme(l);return;}
+      {const pm=l.match(/^(?:Part|Section)\s*\w+/i);const zhT=splitLang(l).find(hasCJK);newSec(((pm&&zhT&&zhT!==l?pm[0]+' ':'')+(zhT||l).replace(SCORE,'').split(/[。.]\s*(?=\S{6})/)[0]).slice(0,48).trim());}sec.first=l;addTheme(l);return;}
     let q=null;for(const re of QRE){q=l.match(re);if(q)break;}
     if(!q&&/^\d{1,2}$/.test(l)&&+l===lastN+1)q=[l,l,''];
     if(q&&!(item&&OPT.test(l)&&!/^\d/.test(l))){
       if(!sec){newSec('全部題目');}
-      item={num:q[1],lines:[],who:{}};sec.items.push(item);lastN=+q[1];if(q[2].trim()){if(OPT.test(q[2].trim()))omitted.push(q[2].trim());else addText(q[2].trim());}return;}
+      item={num:q[1],lines:[],who:{}};sec.items.push(item);lastN=+q[1];qn=lastN;qNum=true;if(q[2].trim()){if(OPT.test(q[2].trim()))omitted.push(q[2].trim());else addText(q[2].trim());}return;}
+    if(item&&item.passage){addText(l);return;}
+    /* Question 底下沒寫題號的問句，自動依序編號 */
+    if(inQ&&!qNum&&!OPT.test(l)&&!hasCJK(l)&&!(item&&item.lines.length&&!/[.?!]$/.test(item.lines[item.lines.length-1][1]))){item={num:String(++qn),lines:[],who:{}};sec.items.push(item);addText(l);return;}
     if(item){if(OPT.test(l)){omitted.push(l);return;}addText(l);return;}
     if(sec){addTheme(l);return;}
     if(!title&&li<4&&/測驗|試卷|試題|評量|考試|聽力稿|test|exam/i.test(l)&&!/[。.!？?！]$/.test(l)){title=l;return;}
@@ -1151,10 +1220,13 @@ function localParse(raw){
   const R=[];if(title)R.push('@標題 '+title);
   out.forEach(o=>{if(o.raw){R.push('',o.raw);return;}if(o.say){R.push(o.say);return;}
     R.push('','=== '+o.name);const en=o.en.join(' ').replace(/[|｜]/g,' '),zh=o.zh.join(' ').replace(/[|｜]/g,' ');if(en||zh)R.push('主題: '+[en,zh].filter(Boolean).join(' | '));
-    o.items.forEach(it=>{let L=it.lines;const n=L.length,k=n/2;if(n>1&&n%2===0&&L.slice(0,k).every((x,i)=>x[1]===L[k+i][1]))L=L.slice(0,k); /* 原稿寫了兩遍 */
-      R.push('Q'+it.num);if(!L.length)R.push('// ⚠ 這題沒有找到要念的內容，請補上');L.forEach(x=>R.push(ROLE_TAG[x[0]]+': '+x[1]));});});
-  const nums=new Set(out.flatMap(o=>(o.items||[]).map(i=>+i.num)));const missing=[];for(let i=1;i<=Math.max(0,...nums);i++)if(!nums.has(i))missing.push(i);
-  return{script:R.join('\n').trim(),omitted,missing,count:out.reduce((a,o)=>a+(o.items?o.items.length:0),0)};
+    o.items.forEach(it=>{if(it.ask){R.push('提問: '+it.ask);return;}let L=it.lines;
+      const mp=inferLetters(L.map(x=>({lab:x.lab,t:x[1]})));if(mp)L.forEach(x=>{if(x.lab)x[0]=mp[x.lab];});
+      if(!it.passage&&L.length===1&&L[0][0]==='en'){const one=onceOnly(L[0][1]);if(one!==L[0][1]){twice++;L[0][1]=one;}
+        const qa=!L[0][2]&&!o.items.some(x=>x.passage)&&splitQA(one);if(qa)L=[['m',qa[0]],['f',qa[1]]];}const n=L.length,k=n/2;if(n>1&&n%2===0&&L.slice(0,k).every((x,i)=>x[1]===L[k+i][1])){L=L.slice(0,k);twice++;} /* 原稿寫了兩遍 */
+      R.push(it.passage?('短文: '+it.label).trim():'Q'+it.num);if(!L.length)R.push('// ⚠ 這題沒有找到要念的內容，請補上');L.forEach(x=>R.push(ROLE_TAG[x[0]]+': '+x[1]));});});
+  const nums=new Set(out.flatMap(o=>(o.items||[]).filter(i=>!i.passage&&!i.ask).map(i=>+i.num)));const missing=[];for(let i=1;i<=Math.max(0,...nums);i++)if(!nums.has(i))missing.push(i);
+  return{script:R.join('\n').trim(),omitted,missing,twice,count:out.reduce((a,o)=>a+(o.items?o.items.filter(i=>!i.passage&&!i.ask).length:0),0)};
 }
 /* ---------- 照片辨識（在瀏覽器裡執行） ---------- */
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('元件載入失敗，請檢查網路'));document.head.appendChild(s);});}
@@ -1185,6 +1257,8 @@ const PROMPT=`你是國小英語聽力測驗的錄音腳本編輯。請把附上
 女2: 同一段對話中第二位女生的台詞
 男孩: ／ 女孩: ／ 爺爺: ／ 奶奶:   （原稿看得出是小孩或年長者時使用）
 Q1                       （題號獨立一行；底下的 英:／男:／女: 行就是這一題要念的內容）
+短文: Part A              （一段短文對話；下面接台詞，系統會先念「Part A」再把整段念兩遍）
+提問: Question            （短文之後、題目之前念一次；下面接 Q1、Q2）
 提示音                    （播放叮咚提示音）
 停: 3                     （額外靜音 3 秒，少用）
 // 註解                    （不會念出來）
@@ -1199,8 +1273,11 @@ Q1                       （題號獨立一行；底下的 英:／男:／女: �
 【整理規則】
 1. 題號由系統自動念（"Number 1."），所以原稿的題號文字（1.、Question 1、Number 1）只轉成 Q1，不要寫進台詞。每題也會自動念兩遍並留作答時間；原稿若把同一題重複寫兩遍，只寫一遍。
 2. 只放「要念出來」的內容：聽力稿的開場、注意事項、大題說明、句子、問句、對話、對話後的問題、結束語。印給學生看的選項（A/B/C、圖片、選項文字）不要放，除非原稿標示選項也要念。
-3. 對話題：原稿的 A、B、C… 代表不同的人，一定要用不同代號：A 用 男、B 用 女、C 用 女孩、D 用 男2、E 用 女2（內容明顯看得出性別時可改用相符的代號，但不同字母絕不能用同一個代號）。有人名、稱謂或 Boy/Girl 標示時，依此判斷男女（Tom、Mr.、Dad、Boy → 男；Amy、Ms.、Mom、Girl → 女）；無法判斷時第一位用 男、第二位用 女。同性別的第二人用 男2／女2，小孩用 男孩／女孩，爺爺奶奶用 爺爺／奶奶。三個人要用三個不同代號，同一個人整段固定同一個代號。台詞前的人名標籤（例如「Amy: Hi」的 Amy:）只用來判斷角色，不寫進台詞。對話後的提問用 英:。
-4. 大題說明寫在「主題:」，英文在前、中文在後，都照抄原稿；已寫在主題的內容不要再用 旁白: 重複。
+3. 對話題：原稿的 A、B、C… 代表不同的人，一定要用不同代號：A 用 男、B 用 女、C 用 女孩、D 用 男2、E 用 女2（對話裡叫到名字或稱呼時要用相符的代號，例如 B 說「Yes, Mom.」表示 A 是媽媽、用 女；但不同字母絕不能用同一個代號）。有人名、稱謂或 Boy/Girl 標示時，依此判斷男女（Tom、Mr.、Dad、Boy → 男；Amy、Ms.、Mom、Girl → 女）；無法判斷時第一位用 男、第二位用 女。同性別的第二人用 男2／女2，小孩用 男孩／女孩，爺爺奶奶用 爺爺／奶奶。三個人要用三個不同代號，同一個人整段固定同一個代號。台詞前的人名標籤（例如「Amy: Hi」的 Amy:）只用來判斷角色，不寫進台詞。對話後的提問用 英:。
+   大題底下的 Part A、Part B 是短文對話，不是新的大題：寫「短文: Part A」，下面接整段台詞；原稿寫 Question 的地方寫「提問: Question」，後面的問題用 Q1、Q2 和 英:，原稿沒寫題號就從 Q1 依序編。
+   沒有標 A、B 但一行裡是一問一答（例如「Would you like some steak? Yes, please.」）時，拆成兩行：問句用 男:、回答用 女:。同一個人連續說的話（例如「I’m so hungry. Let’s go to the restaurant.」）不要拆。
+   原稿把同一題寫兩遍（「sour, sour」「Come here. Come here.」）只寫一遍；兩個不同的字（「leg, lot」）照抄。
+4. 配分（例如「(10%)」）不要寫進主題。大題說明寫在「主題:」，英文在前、中文在後，都照抄原稿；已寫在主題的內容不要再用 旁白: 重複。
 5. 其他中文用 旁白:，其他英文用 英:。原稿標示有提示音的地方才寫「提示音」。
 6. 題號沿用原稿編號。原稿沒有測驗名稱就不要寫 @標題。
 7. 看不清楚的字不要猜，照看得到的抄，並在下一行寫「// ⚠ 這裡看不清楚」。原稿沒有某題的聽力內容時，只寫題號，下一行寫「// ⚠ 原稿沒有這題的聽力內容，請老師補上」。
@@ -1234,7 +1311,7 @@ async function parseLocal(texts,imgs){
     const src=texts.concat(ocr?[ocr]:[]).join('\n');lastTexts=[src];
     if(!src.trim()){status('沒有讀到文字。如果是掃描檔，請改上傳照片。',true);return;}
     const r=localParse(src);script.value=r.script;lsSet('script',script.value);refresh();showDiff(src,imgs.length,r.omitted);
-    status(r.count?`完成！找到 ${r.count} 題${r.missing.length?`，但沒看到第 ${r.missing.join('、')} 題`:''}，請檢查聽力稿。`:'找不到題號。請確認每題前面有 1.、2. 這樣的編號，或直接在聽力稿補上 Q1、Q2。',!r.count||r.missing.length>0);
+    status(r.count?`完成！找到 ${r.count} 題${r.missing.length?`，但沒看到第 ${r.missing.join('、')} 題`:''}${r.twice?`。有 ${r.twice} 題原稿寫了兩遍，只留一遍（系統會念兩遍）`:''}，請檢查聽力稿。`:'找不到題號。請確認每題前面有 1.、2. 這樣的編號，或直接在聽力稿補上 Q1、Q2。',!r.count||r.missing.length>0);
   }catch(e){status('整理失敗：'+(e.message||e),true);}
   finally{localBusy=false;$('btnParse').disabled=false;}
 }
