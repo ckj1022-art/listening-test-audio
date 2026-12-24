@@ -195,6 +195,7 @@ a.dl{display:inline-block;margin:6px 8px 0 0;font-weight:700;color:#a83222}
         <tr><td><code>Q1</code></td><td>題號。系統一律念「Number 1.」、「Number 2.」…，再把下面的內容念兩遍、留作答時間</td></tr>
         <tr><td><code>英: …</code></td><td>英文配音員（同一位報題號的聲音）</td></tr>
         <tr><td><code>男: …</code>／<code>女: …</code></td><td>對話中的男聲、女聲（男聲較低、女聲較高）</td></tr>
+        <tr><td><code>A: …</code> <code>B: …</code> <code>C: …</code></td><td>原稿的 A、B、C 代表不同的人，會自動用不同聲音（A 男聲、B 女聲、C 女孩），「A:」本身不念</td></tr>
         <tr><td><code>男2: …</code>／<code>女2: …</code></td><td>第二位男生／女生（例如兩個女生對話、或有小孩），用不同聲音區分</td></tr>
         <tr><td><code>男孩:</code> <code>女孩:</code> <code>爺爺:</code> <code>奶奶:</code></td><td>其他角色聲音</td></tr>
         <tr><td><code>提示音</code></td><td>播放「叮咚」提示音</td></tr>
@@ -275,6 +276,8 @@ const ROLE_MAP={'旁白':'zh','中文':'zh','中':'zh','英文':'en','英':'en',
 /* 寫回聽力稿時用的短代號 */
 const ROLE_TAG={zh:'旁白',en:'英',m:'男',f:'女',m2:'男2',f2:'女2',b:'男孩',g:'女孩',gp:'爺爺',gm:'奶奶'};
 const SPEAKER_RE=/^(旁白|中文|中|英文|英|報題|報|男孩|女孩|爺爺|奶奶|男聲二|女聲二|男2|男二|女2|女二|M2|F2|男聲|女聲|男|女|M|F|R)\s*[:：]\s*(.+)$/;
+/* 原稿用 A、B、C… 標示的不同說話者：固定對應不同聲音 */
+const LETTER_ROLE={A:'m',B:'f',C:'g',D:'m2',E:'f2'};
 const SPEAK_ROLES=['m','f','m2','f2','b','g','gp','gm'];
 const CAST_ROLES=['en'].concat(SPEAK_ROLES);
 const DEFAULT_CAST={1:['en'],2:['m','f'],3:['m','f','g']};
@@ -310,8 +313,9 @@ function parseScript(src){
     pushLine(line);
   }
   function pushLine(line){
-    let role,text,mm=line.match(SPEAKER_RE);
-    if(mm){role=ROLE_MAP[mm[1]];text=mm[2].trim();}else{text=line;role=hasCJK(line)?'zh':'en';}
+    let role,text,mm=line.match(SPEAKER_RE),lm=line.match(/^([A-Ea-e])\s*[:：]\s*(.+)$/);
+    if(mm){role=ROLE_MAP[mm[1]];text=mm[2].trim();}
+    else if(lm){role=LETTER_ROLE[lm[1].toUpperCase()];text=lm[2].trim();}else{text=line;role=hasCJK(line)?'zh':'en';}
     if(item&&role!=='zh')item.lines.push({role,text});
     else{ if(role==='zh')item=null; const sb={t:'say',role,text,ln};out.blocks.push(sb);
       if(role==='zh'&&section&&!section.items.length&&!section.intro)section.intro=sb; }
@@ -1080,7 +1084,7 @@ function updateDirect(){
 const NAME_M=/^(Mr\.?|Sir|Dad|Daddy|Father|Papa|Uncle|Brother|Man|M|Male|Tom|Tim|Ben|Bob|Bill|Jack|John|Jim|Jimmy|Joe|James|Peter|Paul|Sam|Mike|Michael|Mark|Max|David|Dan|Daniel|Eric|Kevin|Ken|Leo|Andy|Alan|Alex|Adam|Tony|Ted|Steve|Steven|Ray|Ryan|Roy|Rick|Nick|Matt|Luke|Jason|Jay|Henry|Harry|George|Gary|Frank|Fred|Danny|Chris|Charlie|Brian|Bruce|Billy|Tommy|Johnny|Willy|Will|William|Oliver|Oscar|Simon|Scott|Sean|Louis|Jeff|Jerry|Justin|Victor|Vincent|Wayne|Zack|Ian|Hank|Howard|Edward|Eddie|Dennis|Derek|Carl|Arthur|Aaron)\b/i;
 const NAME_F=/^(Mrs\.?|Ms\.?|Miss|Mom|Mommy|Mother|Mama|Aunt|Sister|Woman|W|F|Female|Teacher|Amy|Ann|Anna|Annie|Alice|Abby|Betty|Bella|Cindy|Cathy|Kathy|Carol|Claire|Coco|Daisy|Debby|Diana|Dora|Ella|Emily|Emma|Eva|Fiona|Gina|Grace|Helen|Ivy|Iris|Jane|Janet|Jenny|Jennifer|Jessica|Jill|Joan|Joyce|Judy|Julia|Julie|Karen|Kate|Katie|Kelly|Lily|Linda|Lisa|Lucy|Lulu|Maggie|Mandy|Mary|Mia|May|Molly|Nancy|Nina|Olivia|Patty|Peggy|Penny|Rita|Rosa|Rose|Ruby|Ruth|Sally|Sandy|Sara|Sarah|Sharon|Sherry|Sophia|Sophie|Stella|Sue|Susan|Tina|Vicky|Vivian|Wendy|Yoyo|Zoe)\b/i;
 function guessRole(lab){
-  const x=lab.trim();if(ROLE_MAP[x]&&!/^[MFR]$/.test(x))return ROLE_MAP[x];
+  const x=lab.trim();if(/^[A-Ea-e]$/.test(x))return LETTER_ROLE[x.toUpperCase()];if(ROLE_MAP[x]&&!/^[MFR]$/.test(x))return ROLE_MAP[x];
   if(/^(grandpa|grandfather)|爺爺|阿公|外公/i.test(x))return'gp';if(/^(grandma|grandmother)|奶奶|阿嬤|外婆/i.test(x))return'gm';
   if(/^boy|男孩|弟弟|哥哥|^男學?生/i.test(x))return/^男學?生/.test(x)?'m':'b';if(/^girl|女孩|妹妹|姊姊|姐姐|^女學?生/i.test(x))return/^女學?生/.test(x)?'f':'g';
   if(/爸|叔|伯|先生|^男/.test(x)||NAME_M.test(x))return'm';if(/媽|姨|姑|小姐|老師|^女/.test(x)||NAME_F.test(x))return'f';
@@ -1195,7 +1199,7 @@ Q1                       （題號獨立一行；底下的 英:／男:／女: �
 【整理規則】
 1. 題號由系統自動念（"Number 1."），所以原稿的題號文字（1.、Question 1、Number 1）只轉成 Q1，不要寫進台詞。每題也會自動念兩遍並留作答時間；原稿若把同一題重複寫兩遍，只寫一遍。
 2. 只放「要念出來」的內容：聽力稿的開場、注意事項、大題說明、句子、問句、對話、對話後的問題、結束語。印給學生看的選項（A/B/C、圖片、選項文字）不要放，除非原稿標示選項也要念。
-3. 對話題：依人名、稱謂或原稿的 A/B、Boy/Girl 標示判斷男女（Tom、Mr.、Dad、Boy → 男；Amy、Ms.、Mom、Girl → 女）；無法判斷時第一位用 男、第二位用 女。同性別的第二人用 男2／女2，小孩用 男孩／女孩，爺爺奶奶用 爺爺／奶奶。三個人要用三個不同代號，同一個人整段固定同一個代號。台詞前的人名標籤（例如「Amy: Hi」的 Amy:）只用來判斷角色，不寫進台詞。對話後的提問用 英:。
+3. 對話題：原稿的 A、B、C… 代表不同的人，一定要用不同代號：A 用 男、B 用 女、C 用 女孩、D 用 男2、E 用 女2（內容明顯看得出性別時可改用相符的代號，但不同字母絕不能用同一個代號）。有人名、稱謂或 Boy/Girl 標示時，依此判斷男女（Tom、Mr.、Dad、Boy → 男；Amy、Ms.、Mom、Girl → 女）；無法判斷時第一位用 男、第二位用 女。同性別的第二人用 男2／女2，小孩用 男孩／女孩，爺爺奶奶用 爺爺／奶奶。三個人要用三個不同代號，同一個人整段固定同一個代號。台詞前的人名標籤（例如「Amy: Hi」的 Amy:）只用來判斷角色，不寫進台詞。對話後的提問用 英:。
 4. 大題說明寫在「主題:」，英文在前、中文在後，都照抄原稿；已寫在主題的內容不要再用 旁白: 重複。
 5. 其他中文用 旁白:，其他英文用 英:。原稿標示有提示音的地方才寫「提示音」。
 6. 題號沿用原稿編號。原稿沒有測驗名稱就不要寫 @標題。
