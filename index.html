@@ -116,6 +116,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .pstat .ok{color:#1f6b3a;font-weight:700}.pstat .warn{color:#8a4b00}
 .pstat progress{width:120px;height:8px;accent-color:var(--navy)}
 #playNote{margin-top:10px;background:#fff4d6;border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tune{grid-column:2;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.tune .linkb{font-size:13px;padding:4px 6px}
+.tune-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border-radius:10px;padding:8px 10px;font-size:13px;width:100%}
+.tune-row select{border:0;background:#f2ece0;border-radius:8px;padding:6px 8px;max-width:100%}.tune-row .tone{flex-basis:100%}
+#fixBox{background:#f8f4ea;border-radius:12px;padding:12px;margin-top:4px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+#fixBox textarea{border:0;border-radius:8px;background:#fff;padding:8px 10px;width:100%;min-height:92px;line-height:1.7;resize:vertical}
 .how{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .how>div{background:#f8f4ea;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .how span{color:var(--ink2)}.how p{margin:0;color:var(--ink2)}
@@ -221,6 +227,7 @@ C: I have lunch at twelve.</pre></div>
         <tr><td><code>男孩:</code> <code>女孩:</code> <code>爺爺:</code> <code>奶奶:</code></td><td>其他角色聲音</td></tr>
         <tr><td><code>短文: Part A</code></td><td>短文對話。下面接 男:／女: 的台詞，先念「Part A」，整段再念兩遍</td></tr>
         <tr><td><code>提問: Question</code></td><td>短文念完後、題目開始前念一次，下面再接 Q1、Q2</td></tr>
+        <tr><td><code>換聲音: 女→奶奶</code></td><td>寫在 Q 或 短文 的下一行，只換這一題的聲音。在預覽按「換這題的聲音」會自動寫好</td></tr>
         <tr><td><code>提示音</code></td><td>播放「叮咚」提示音</td></tr>
         <tr><td><code>停: 3</code></td><td>額外靜音 3 秒</td></tr>
         <tr><td><code>// …</code></td><td>註解，不會念出來</td></tr>
@@ -255,6 +262,12 @@ C: I have lunch at twelve.</pre></div>
     </div>
     <div class="hint" id="engineNote" style="margin-bottom:8px"></div>
     <div class="voices" id="voices"></div>
+    <button class="linkb" id="btnFix" aria-expanded="false" aria-controls="fixBox" style="margin-top:8px">有字念錯？改成正確的念法</button>
+    <div id="fixBox" class="hidden">
+      <label for="fixIn">每行一個，寫成「原文=同音字」。只改念出來的聲音，聽力稿的文字不會變。</label>
+      <textarea id="fixIn" spellcheck="false"></textarea>
+      <div class="row"><button class="btn sm" id="btnFixTest">🔊 試聽這些字</button></div>
+    </div>
     <div style="height:12px"></div>
     <div class="grid2" id="settings"></div>
   </section>
@@ -305,7 +318,25 @@ const SPEAK_ROLES=['m','f','m2','f2','b','g','gp','gm'];
 const CAST_ROLES=['en'].concat(SPEAK_ROLES);
 const DEFAULT_CAST={1:['en'],2:['m','f'],3:['m','f','g']};
 /* 音色區分：pitch 只對瀏覽器語音有效；rate 是在英文語速上再乘的倍數 */
-const DEFAULT_TONE={zh:{pitch:1,rate:1},en:{pitch:1,rate:1},m:{pitch:0.8,rate:0.96},f:{pitch:1.2,rate:1},m2:{pitch:1,rate:1.06},f2:{pitch:1.05,rate:0.94},b:{pitch:1.35,rate:1.06},g:{pitch:1.6,rate:1.04},gp:{pitch:0.6,rate:0.86},gm:{pitch:0.88,rate:0.86}};
+const DEFAULT_TONE={zh:{pitch:1,rate:1},en:{pitch:1,rate:1},m:{pitch:0.92,rate:0.98},f:{pitch:1.08,rate:1},m2:{pitch:1,rate:1.05},f2:{pitch:1,rate:0.95},b:{pitch:1.45,rate:1.04},g:{pitch:1.4,rate:1.04},gp:{pitch:0.68,rate:0.84},gm:{pitch:0.72,rate:0.84}};
+/* 依目前選的聲音算出「老人／大人／小孩」該用的音高：本來就是童聲或老人聲的不用再調 */
+function autoTone(role,name){
+  const t=Object.assign({},DEFAULT_TONE[role]);name=name||'';const sx=voiceSex({name});
+  if(/\bAna\b/i.test(name)&&(role==='g'||role==='b')){t.pitch=role==='g'?1.05:0.95;return t;}
+  if((role==='gm'&&/Grandma/i.test(name))||(role==='gp'&&/Grandpa/i.test(name))){t.pitch=1;t.rate=0.92;return t;}
+  if(sx==='f'){if(role==='b')t.pitch=1.15;else if(/^(m|m2|gp)$/.test(role))t.pitch*=0.8;}
+  if(sx==='m'&&/^(f|f2|g|gm)$/.test(role))t.pitch*=1.3;
+  t.pitch=Math.round(Math.min(1.8,Math.max(0.5,t.pitch))*100)/100;return t;
+}
+/* 念錯的字：只換送去念的文字，畫面和聽力稿都不變 */
+const DEFAULT_FIX='評量=評良\n測量=測良\n丈量=丈良';
+function sayFix(text,S){
+  let t=String(text);
+  String(S.fix==null?DEFAULT_FIX:S.fix).split('\n').forEach(l=>{const m=l.match(/^\s*(.+?)\s*[=＝→]\s*(.+?)\s*$/);if(!m)return;
+    if(hasCJK(m[1]))t=t.split(m[1]).join(m[2]);
+    else t=t.replace(new RegExp('(^|[^A-Za-z])'+m[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z])','gi'),(x,a)=>a+m[2]);});
+  return t;
+}
 const DEFAULT_SETTINGS={repeats:2,repPassage:2,afterNum:1,betweenLines:0.6,gapSingle:1.5,gapDialogue:2,answer:5,sayTitle:true,themeMode:'en-zh',themeGap:0.8,afterZh:1.2,afterLine:0.8,startBeep:false,rateEn:0.85,rateZh:1};
 function toneOf(S,role){const t=(S.tone&&S.tone[role])||DEFAULT_TONE[role]||{pitch:1,rate:1};return{pitch:+t.pitch||1,rate:+t.rate||1};}
 function escH(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -329,10 +360,13 @@ function parseScript(src){
       ps.forEach(x=>{if(!x)return;if(hasCJK(x))zh=zh?zh+x:x;else en=en?en+' '+x:x;});
       const th={t:'theme',en,zh,ln};if(section&&!section.theme)section.theme=th;out.blocks.push(th);continue;}
     if((m=line.match(/^(?:Q|q|第)\s*(\d+)\s*題?\s*[.、:：)）]?\s*(.*)$/))){
-      item={t:'item',num:m[1],mode:section?section.mode:'single',lines:[]};out.blocks.push(item);if(section)section.items.push(item);
+      item={t:'item',ln,num:m[1],mode:section?section.mode:'single',lines:[]};out.blocks.push(item);if(section)section.items.push(item);
       if(m[2])pushLine(m[2]);continue;}
+    if((m=line.match(/^換聲音\s*[:：]\s*(.*)$/))){
+      if(item){item.swap=item.swap||{};item.swapLn=ln;m[1].split(/\s*[、;；]\s*/).forEach(x=>{const k=x.match(/^(\S+?)\s*(?:→|->|=)\s*([^\s(（]+)\s*(?:[（(]\s*音高\s*([\d.]+)\s*[,，]?\s*速度\s*([\d.]+)\s*[)）])?$/);
+        if(k&&ROLE_MAP[k[1]]&&ROLE_MAP[k[2]])item.swap[ROLE_MAP[k[1]]]={r:ROLE_MAP[k[2]],tone:k[3]?{pitch:+k[3]||1,rate:+k[4]||1}:null};});}continue;}
     if((m=line.match(/^短文\s*(?:[:：]\s*(.*))?$/))){
-      const lab=(m[1]||'').trim();item={t:'item',passage:true,label:lab,num:lab||'短文',mode:'dialogue',lines:[]};out.blocks.push(item);if(section){section.items.push(item);section.hasPassage=true;}continue;}
+      const lab=(m[1]||'').trim();item={t:'item',passage:true,ln,label:lab,num:lab||'短文',mode:'dialogue',lines:[]};out.blocks.push(item);if(section){section.items.push(item);section.hasPassage=true;}continue;}
     if((m=line.match(/^提問\s*[:：]\s*(.+)$/))){item=null;out.blocks.push({t:'say',role:hasCJK(m[1])?'zh':'en',text:m[1].trim(),ln,ask:true});continue;}
     if((m=line.match(/^停\s*[:：]?\s*([\d.]+)\s*秒?$/))){out.blocks.push({t:'pause',sec:parseFloat(m[1])||1});continue;}
     if(/^(提示音|叮咚|\[?beep\]?)$/i.test(line)){item=null;out.blocks.push({t:'beep'});continue;}
@@ -347,6 +381,7 @@ function parseScript(src){
       if(role==='zh'&&section&&!section.items.length&&!section.intro)section.intro=sb; }
   }
   out.blocks.forEach(b=>{if(b.t==='section'){b.auto=detectPeople(b);if(b.people)applyCast(b);}});
+  out.blocks.forEach(b=>{if(b.t==='item')b.lines.forEach(l=>{l.base=l.role;const w=b.swap&&b.swap[l.role];if(w){l.role=w.r;l.tone=w.tone;}});});
   return out;
 }
 const isAsk=l=>l.role==='en'&&/^(question\b|q\s*[:：])/i.test(l.text);
@@ -356,7 +391,7 @@ function detectPeople(sec){let n=1;sec.items.forEach(it=>{n=Math.max(n,new Set(t
 /* 選幾人對話時預設由誰念：優先沿用原稿出現的角色，不夠再補 */
 function suggestCast(sec,n){
   const c=[];if(n===1)return DEFAULT_CAST[1].slice();
-  sec.items.forEach(it=>it.lines.forEach(l=>{const r=l.src||l.role;if(r!=='en'&&!c.includes(r)&&c.length<n)c.push(r);}));
+  sec.items.forEach(it=>it.lines.forEach(l=>{const r=l.src||l.base||l.role;if(r!=='en'&&!c.includes(r)&&c.length<n)c.push(r);}));
   DEFAULT_CAST[3].concat(SPEAK_ROLES).forEach(r=>{if(c.length<n&&!c.includes(r))c.push(r);});
   return c;
 }
@@ -416,19 +451,20 @@ function buildTimeline(parsed,S){
       else if(b.label){ev.push({k:'say',role:hasCJK(b.label)?'zh':'en',text:b.label,bi,num:b.num,phase:'num'});P(S.afterNum,bi);}
       const reps=b.passage?(S.repPassage||S.repeats):S.repeats;
       for(let r=0;r<reps;r++){
-        b.lines.forEach((l,li)=>{ev.push({k:'say',role:l.role,text:l.text,bi,li,num:b.num,rep:r});if(li<b.lines.length-1)P(S.betweenLines,bi);});
+        b.lines.forEach((l,li)=>{ev.push({k:'say',role:l.role,tone:l.tone,text:l.text,bi,li,num:b.num,rep:r});if(li<b.lines.length-1)P(S.betweenLines,bi);});
         if(r<reps-1)ev.push({k:'pause',ms:(dlg?S.gapDialogue:S.gapSingle)*1000,bi,num:b.num,label:'兩遍之間停頓'});
       }
       const nx=parsed.blocks[bi+1];const toAsk=b.passage&&nx&&(nx.ask||(nx.t==='item'&&!nx.passage)); /* 短文後面接提問就不用留作答時間 */
       ev.push({k:'pause',ms:(toAsk?S.gapDialogue:S.answer)*1000,bi,num:b.num,label:toAsk?'短文後停頓':'作答時間'});
     }
   });
+  ev.forEach(e=>{if(e.k==='say')e.spk=sayFix(e.text,S);});
   return ev;
 }
 function estMs(e,S){
   if(e.k==='pause')return e.ms; if(e.k==='beep')return 1000; if(e.k!=='say')return 0;
   if(e.role==='zh')return (e.text.length/4.6)*1000/(S.rateZh||1)+300;
-  const w=e.text.split(/\s+/).filter(Boolean).length;return (w/2.4)*1000/((S.rateEn||1)*toneOf(S,e.role).rate)+400;
+  const w=e.text.split(/\s+/).filter(Boolean).length;return (w/2.4)*1000/((S.rateEn||1)*(e.tone||toneOf(S,e.role)).rate)+400;
 }
 function fmtTime(ms){const s=Math.max(0,Math.round(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 let _ac=null;function getAC(){if(!_ac){_ac=new (window.AudioContext||window.webkitAudioContext)();}if(_ac.state==='suspended')_ac.resume();return _ac;}
@@ -441,11 +477,13 @@ const M_RE=/\bmale|David|\bGuy|Mark\b|\bAlex\b|Daniel|\bFred|Aaron|\bTom\b|Andre
 function voiceSex(v){return /female/i.test(v.name)?'f':M_RE.test(v.name)?'m':F_RE.test(v.name)?'f':'';}
 /* 怪聲音（mac 的 Bells、Zarvox…）不放進自動分配 */
 const NOVELTY=/Bells|Zarvox|Trinoids|Whisper|Wobble|Bubbles|Boing|Cellos|Organ|Jester|Bahh|Albert|Bad News|Good News|Superstar|Junior|Hysterical|Deranged|Pipe/i;
-function voiceRank(v){return (/natural|premium|enhanced|online/i.test(v.name)?0:4)+(/^en[-_]US/i.test(v.lang)?0:/^en[-_](GB|CA)/i.test(v.lang)?1:2);}
+const isUS=v=>/^en[-_]US/i.test(v.lang);
+function voiceRank(v){return (/natural|premium|enhanced|online/i.test(v.name)?0:4)+(isUS(v)?0:/^en[-_](GB|CA)/i.test(v.lang)?10:20);}
 function defaultBrowserVoices(vs){
   const zhL=vs.filter(v=>/^(zh|cmn)/i.test(v.lang)).sort((a,b)=>{const s=v=>(/zh[-_]TW/i.test(v.lang)?0:10)+(voiceSex(v)==='f'?0:1)+(/natural|online/i.test(v.name)?0:2);return s(a)-s(b);});
   const en=vs.filter(v=>/^en/i.test(v.lang)&&!NOVELTY.test(v.name)).map((v,i)=>[v,i]).sort((a,b)=>voiceRank(a[0])-voiceRank(b[0])||a[1]-b[1]).map(x=>x[0]);
-  const F=en.filter(v=>voiceSex(v)==='f'),M=en.filter(v=>voiceSex(v)==='m'),X=en.filter(v=>!voiceSex(v));
+  const usFirst=a=>a.some(isUS)?a.filter(isUS):a;
+  const F=usFirst(en.filter(v=>voiceSex(v)==='f')),M=usFirst(en.filter(v=>voiceSex(v)==='m')),X=en.filter(v=>!voiceSex(v));
   const FF=F.length?F:X.length?X:en,MM=M.length?M:X.length?X:en;
   const kid=F.find(v=>/\bAna\b|Maisie|AnaNeural/i.test(v.name)),gma=F.find(v=>/Grandma/i.test(v.name)),gpa=M.find(v=>/Grandpa/i.test(v.name));
   const f=FF.filter(v=>v!==kid&&v!==gma),m=MM.filter(v=>v!==gpa);const at=(a,i,all)=>{const L=a.length?a:all;return L[i%Math.max(1,L.length)];};
@@ -461,16 +499,18 @@ function voiceOptions(vs,role,extra){
     const k=(zh?({TW:'台灣',CN:'中國',HK:'粵語'}[rg]||v.lang):(ACCENT[rg]||'其他')+'英語')+(sx==='m'?'・男':sx==='f'?'・女':'');
     if(!G.has(k))G.set(k,[]);G.get(k).push(v);});
   if(!G.size&&vs.length)G.set('全部',vs);
-  return (extra||'')+[...G].map(([k,l])=>`<optgroup label="${escH(k)}">${l.map(v=>`<option value="${escH(v.voiceURI)}">${escH(voiceShort(v))}${/natural/i.test(v.name)?'（自然）':''}</option>`).join('')}</optgroup>`).join('');
+  /* 同性別的聲音排前面 */
+  const want=/^(m|m2|b|gp)$/.test(role)?'・男':'・女';const E=[...G].map((x,i)=>[x,i]).sort((a,b)=>{const k=([x])=>(x[0].startsWith('美式')?0:2)+(x[0].endsWith(want)?0:1);return zh?a[1]-b[1]:k(a)-k(b)||a[1]-b[1];}).map(x=>x[0]);
+  return E.map(([k,l])=>`<optgroup label="${escH(k)}">${l.map(v=>`<option value="${escH(v.voiceURI)}">${escH(voiceShort(v))}${/natural/i.test(v.name)?'（自然）':''}</option>`).join('')}</optgroup>`).join('')+(extra||'');
 }
 /* ---- 語音引擎 ---- */
 function makeBrowserEngine(getCfg){
   let cur=null;
   return{name:'browser',
-    say(role,text,uri){return new Promise(res=>{const cfg=getCfg();const u=new SpeechSynthesisUtterance(text);const vs=listBrowserVoices();
+    say(role,text,uri,tone){return new Promise(res=>{const cfg=getCfg();const u=new SpeechSynthesisUtterance(text);const vs=listBrowserVoices();
       const want=uri||cfg.bv[role]||cfg.bv[ROLE_FALLBACK[role]];const v=vs.find(x=>x.voiceURI===want);
       if(v){u.voice=v;u.lang=v.lang;}else u.lang=role==='zh'?'zh-TW':'en-US';
-      const tn=toneOf(cfg,role);
+      const tn=tone||toneOf(cfg,role);
       u.rate=Math.min(2,Math.max(0.5,(role==='zh'?cfg.rateZh:cfg.rateEn)*tn.rate));
       u.pitch=Math.min(2,Math.max(0,tn.pitch));
       let ended=false;const fin=()=>{if(!ended){ended=true;clearTimeout(to);res();}};
@@ -489,7 +529,7 @@ function makePlayer(engine,hooks){
     for(let i=startIdx;i<ev.length;i++){
       if(p.stopped)break;await waitUnpaused();if(p.stopped)break;
       const e=ev[i];hooks.onEvent&&hooks.onEvent(e,i);
-      if(e.k==='say'){try{await engine.say(e.role,e.text);}catch(err){if(!p.stopped&&hooks.onError)hooks.onError(err);}}
+      if(e.k==='say'){try{await engine.say(e.role,e.spk||e.text,null,e.tone);}catch(err){if(!p.stopped&&hooks.onError)hooks.onError(err);}}
       else if(e.k==='pause')await sleep(e.ms);
       else if(e.k==='beep')await beep();
     }
@@ -533,7 +573,7 @@ async function recordMp3({title,status,links,run,setUI}){
 }
 /* ---- 預覽 ---- */
 function chipH(role){return `<span class="pv-chip ${role}">${ROLE_NAME[role]}</span>`;}
-function renderPreview(el,parsed,onPlayFrom){
+function renderPreview(el,parsed,onPlayFrom,onTune){
   el.innerHTML='';const map=new Map();
   if(parsed.title){const t=splitTitle(parsed.title);const d=document.createElement('div');d.className='pv-say';d.style.fontWeight='700';
     d.innerHTML=`<div class="pv-lines">${['en','zh'].filter(r=>t[r]).map(r=>`<div class="pv-line" data-li="${r}">${chipH(r)}<span>${escH(t[r])}</span></div>`).join('')}</div>`;el.appendChild(d);map.set(-1,d);}
@@ -545,7 +585,8 @@ function renderPreview(el,parsed,onPlayFrom){
     else if(b.t==='beep'){d.className='pv-misc';d.textContent='🔔 提示音';}
     else if(b.t==='item'){d.className='pv-item';
       d.innerHTML=`<div class="pv-q"><span class="pv-num">${escH(b.passage?((b.label.match(/([A-Z])\.?$/)||[])[1]||'文'):b.num)}</span>${onPlayFrom?'<button class="pv-play" title="從這題開始播放">▶</button>':''}</div><div class="pv-lines">${b.lines.map((l,li)=>`<div class="pv-line ${l.role}" data-li="${li}">${chipH(l.role)}<span>${escH(l.text)}</span></div>`).join('')||'<div class="pv-warn">（這題沒有要念的內容，會略過）</div>'}</div>`;
-      if(onPlayFrom)d.querySelector('.pv-play').onclick=()=>onPlayFrom(bi);}
+      if(onPlayFrom)d.querySelector('.pv-play').onclick=()=>onPlayFrom(bi);
+      if(onTune&&b.lines.length)onTune(b,bi,d);}
     el.appendChild(d);map.set(bi,d);});
   if(!parsed.blocks.length&&!parsed.title)el.innerHTML='<div class="pv-misc">（聽力稿是空的）</div>';
   return map;
@@ -618,13 +659,14 @@ browserVoicesReady().then(vs=>{
   ROLES.forEach(r=>{
     const want=(DATA.voiceNames||{})[r];const pre=vs.find(v=>v.name===want);
     cfg.bv[r]=(pre&&pre.voiceURI)||def[r];
+    const retone=()=>{if(!(S.tone[r]&&S.tone[r].c)){const v=vs.find(x=>x.voiceURI===cfg.bv[r]);S.tone[r]=autoTone(r,v&&v.name);}};retone();
     if(!used.has(r))return;
     const row=document.createElement('div');row.className='vrow';
     const tn=toneOf(S,r);
     row.innerHTML=`<b><span class="pv-chip ${r}">${ROLE_NAME[r]}</span></b><select>${voiceOptions(vs,r)}</select><button class="btn">試聽</button>
       <div class="tone"><label>音高 <input type="range" min="0.5" max="1.8" step="0.05" data-t="pitch" value="${tn.pitch}"><output>${tn.pitch.toFixed(2)}</output></label><label>速度 <input type="range" min="0.8" max="1.25" step="0.02" data-t="rate" value="${tn.rate}"><output>×${tn.rate.toFixed(2)}</output></label></div>`;
-    row.querySelectorAll('input[type=range]').forEach(inp=>inp.oninput=()=>{const k=inp.dataset.t,v=parseFloat(inp.value);S.tone[r]=Object.assign({},toneOf(S,r),{[k]:v});inp.nextElementSibling.textContent=k==='rate'?'×'+v.toFixed(2):v.toFixed(2);});
-    const sel=row.querySelector('select');sel.value=cfg.bv[r]||'';sel.onchange=()=>cfg.bv[r]=sel.value;
+    row.querySelectorAll('input[type=range]').forEach(inp=>inp.oninput=()=>{const k=inp.dataset.t,v=parseFloat(inp.value);S.tone[r]=Object.assign({},toneOf(S,r),{[k]:v,c:1});inp.nextElementSibling.textContent=k==='rate'?'×'+v.toFixed(2):v.toFixed(2);});
+    const sel=row.querySelector('select');sel.value=cfg.bv[r]||'';sel.onchange=()=>{cfg.bv[r]=sel.value;retone();const x=toneOf(S,r);row.querySelectorAll('input[type=range]').forEach(inp=>{inp.value=x[inp.dataset.t];inp.nextElementSibling.textContent=(inp.dataset.t==='rate'?'×':'')+x[inp.dataset.t].toFixed(2);});};
     row.querySelector('button').onclick=()=>{engine.stop();engine.say(r,SAMPLE[r]);};
     box.appendChild(row);});
   if(!vs.length)box.innerHTML='<div class="status err">這個瀏覽器沒有可用的語音。請改用電腦版 Chrome 或 Edge。</div>';
@@ -697,7 +739,9 @@ Q5
 /* ---------- 狀態 ---------- */
 const S=Object.assign({},DEFAULT_SETTINGS,lsGet('settings',{}));delete S.numWord;
 const CV_LIST=[['buttery','Buttery'],['airy','Airy'],['glassy','Glassy'],['rounded','Rounded']];
+if(S.toneV!==3){delete S.tone;S.toneV=3;lsSet('settings',S);lsSet('usFix',1);}
 S.tone=Object.assign(JSON.parse(JSON.stringify(DEFAULT_TONE)),S.tone||{});
+if(S.fix==null)S.fix=DEFAULT_FIX;
 const cfg={engine:'browser',cv:Object.assign({zh:'airy',en:'buttery',m:'rounded',f:'glassy'},lsGet('cv',{})),bv:lsGet('bv',{}),get rateEn(){return S.rateEn;},get rateZh(){return S.rateZh;},get tone(){return S.tone;}};
 const STANDALONE=!(window.claude&&typeof claude.use==='function');
 let tts=null,sample=null,downloads=null,files=[];
@@ -731,7 +775,9 @@ function saveS(){lsSet('settings',S);refresh();}
 
 /* ---------- 語音設定 ---------- */
 const SAMPLE={zh:'現在開始進行英語聽力測驗。',en:'Number 1. I have two black cats.',m:'Hi, Amy. Where are you going?',f:"I'm going to the library. Do you want to come?",m2:"Hi, I'm Ben. Nice to meet you.",f2:"Sure! Let's go together.",b:'Look! I have a new bike.',g:'Mom, can I have some milk?',gp:'Good morning, my dear.',gm:'Would you like some cookies?'};
-const ROLE_DESC={zh:'中文說明',en:'報題號、單句、提問',m:'男生、爸爸、老師',f:'女生、媽媽、老師',m2:'另一位男生',f2:'另一位女生',b:'小男生',g:'小女生',gp:'年長男性，低沉、慢',gm:'年長女性，慢'};
+const ROLE_DESC={zh:'中文說明',en:'報題號、單句、提問',m:'男聲・大人（爸爸、老師）',f:'女聲・大人（媽媽、老師）',m2:'男聲・另一位大人',f2:'女聲・另一位大人',b:'男聲・小孩',g:'女聲・小孩',gp:'男聲・老人（阿公）',gm:'女聲・老人（阿嬤）'};
+function voiceNameOf(uri){uri=String(uri||'').replace(/^b:/,'');if(uri.startsWith('p:')){const v=PV[uri.slice(2)];return v?(v.sex==='m'?'male':'female'):'';}const v=bVoices.find(x=>x.voiceURI===uri);return v?v.name:'';}
+function retone(r){if(S.tone[r]&&S.tone[r].c)return;S.tone[r]=autoTone(r,voiceNameOf((cfg.engine==='claude'?cfg.cv:cfg.bv)[r]));}
 let bVoices=[],moreRoles=false;const toneOpen=new Set();
 function usedRoles(){const u=new Set(['zh','en']);((parsed&&parsed.blocks)||[]).forEach(b=>{if(b.t==='item')b.lines.forEach(l=>u.add(l.role));if(b.t==='section'&&b.cast)b.cast.forEach(r=>u.add(r));});return u;}
 let shownKey='';
@@ -742,7 +788,7 @@ function buildVoices(){
   const addRow=r=>{
     const row=document.createElement('div');row.className='vrow';
     const opts=isC?`<optgroup label="Claude 語音（自然）">${CV_LIST.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</optgroup>`+(bVoices.length?voiceOptions(bVoices,r).replace(/label="/g,'label="電腦・').replace(/value="/g,'value="b:'):''):voiceOptions(bVoices,r,piperOptions(r));
-    const tn=toneOf(S,r);const store=isC?cfg.cv:cfg.bv;const open=toneOpen.has(r);
+    const store=isC?cfg.cv:cfg.bv;retone(r);const tn=toneOf(S,r);const open=toneOpen.has(r);
     row.innerHTML=`<div class="vlab"><span class="pv-chip ${r}">${ROLE_NAME[r]}</span><small>${ROLE_DESC[r]}</small></div>
       <select aria-label="${ROLE_NAME[r]}的聲音">${opts}</select><button class="btn sm">🔊 試聽</button>
       <button class="linkb tb" style="grid-column:2 / 4;padding:2px 0;font-size:13px" aria-expanded="${open}">微調音高、速度</button>
@@ -767,18 +813,20 @@ function buildVoices(){
     syncP();
     const pl=row.querySelector('.pl'),pi=pl.querySelector('input');
     const syncPitch=()=>{const off=isC&&!sel.value.startsWith('b:');pl.classList.toggle('off',off);pi.disabled=off;pl.title=off?'Claude 語音不能調音高；想調音高請選「電腦」的聲音':'';};syncPitch();
-    sel.onchange=()=>{store[r]=sel.value;lsSet(isC?'cv':'bv',store);syncP();updateDirect();if(isC&&sel.value.startsWith('b:')){cfg.bv[r]=sel.value.slice(2);lsSet('bv',cfg.bv);}syncPitch();};
+    sel.onchange=()=>{store[r]=sel.value;lsSet(isC?'cv':'bv',store);syncP();updateDirect();if(isC&&sel.value.startsWith('b:')){cfg.bv[r]=sel.value.slice(2);lsSet('bv',cfg.bv);}syncPitch();retone(r);const x=toneOf(S,r);row.querySelectorAll('input[type=range]').forEach(inp=>{inp.value=x[inp.dataset.t];inp.nextElementSibling.textContent=(inp.dataset.t==='rate'?'×':'')+x[inp.dataset.t].toFixed(2);});lsSet('settings',S);};
     row.querySelector('.tb').onclick=e=>{const o=!toneOpen.has(r);o?toneOpen.add(r):toneOpen.delete(r);e.currentTarget.setAttribute('aria-expanded',o);row.querySelector('.tone').classList.toggle('hidden',!o);};
-    row.querySelectorAll('input[type=range]').forEach(inp=>{inp.oninput=()=>{const k=inp.dataset.t,v=parseFloat(inp.value);S.tone[r]=Object.assign({},toneOf(S,r),{[k]:v});inp.nextElementSibling.textContent=k==='rate'?'×'+v.toFixed(2):v.toFixed(2);};inp.onchange=()=>saveS();});
+    row.querySelectorAll('input[type=range]').forEach(inp=>{inp.oninput=()=>{const k=inp.dataset.t,v=parseFloat(inp.value);S.tone[r]=Object.assign({},toneOf(S,r),{[k]:v,c:1});inp.nextElementSibling.textContent=k==='rate'?'×'+v.toFixed(2):v.toFixed(2);};inp.onchange=()=>saveS();});
     row.querySelector('.btn').onclick=()=>{const w=sel.value;if(w.startsWith('p:')&&!piperHave.has(w.slice(2))){playSample(w.slice(2)).catch(()=>{});return;}testSay([[r,SAMPLE[r]]]);};
     box.appendChild(row);};
   ROLES.filter(r=>used.has(r)).forEach(addRow);
   const rest=ROLES.filter(r=>!used.has(r));
   if(rest.length){const b=document.createElement('button');b.className='linkb';b.setAttribute('aria-expanded',moreRoles);b.textContent=`其他角色聲音（${rest.map(r=>ROLE_NAME[r]).join('、')}）`;b.onclick=()=>{moreRoles=!moreRoles;buildVoices();};box.appendChild(b);if(moreRoles)rest.forEach(addRow);}
   const tools=document.createElement('div');tools.className='row';
-  tools.innerHTML='<button class="btn sm" id="btnDlgTest">🎭 試聽所有角色</button><button class="btn sm" id="btnToneReset">音高、速度恢復預設</button>';
+  tools.innerHTML='<button class="btn sm" id="btnDlgTest">🎭 試聽所有角色</button><button class="btn sm" id="btnToneReset">全部換回標準美式聲音</button>';
   box.appendChild(tools);
-  $('btnToneReset').onclick=()=>{S.tone=JSON.parse(JSON.stringify(DEFAULT_TONE));saveS();buildVoices();};
+  $('btnToneReset').onclick=()=>{if(player&&player.running)return;S.tone={};const d=defaultBrowserVoices(bVoices);ROLES.forEach(r=>{if(r!=='zh'&&d[r])cfg.bv[r]=d[r];});
+    if(isC)cfg.cv=Object.assign(cfg.cv,{en:'buttery',m:'rounded',f:'glassy'},Object.fromEntries(['m2','f2','b','g','gp','gm'].filter(r=>d[r]).map(r=>[r,'b:'+d[r]])));
+    lsSet('bv',cfg.bv);lsSet('cv',cfg.cv);ROLES.forEach(retone);saveS();buildVoices();};
   updateDirect();
   $('btnDlgTest').onclick=()=>testSay(ROLES.filter(r=>moreRoles||used.has(r)).map(r=>[r,SAMPLE[r]]));
 }
@@ -786,7 +834,7 @@ let testId=0;
 async function testSay(lines){
   if(player&&player.running)return;
   getAC();const my=++testId;const eng=getEngine();eng.stop();stoppedFlag=false;
-  try{for(const [r,t] of lines){if(my!==testId)return;await eng.say(r,t);await new Promise(z=>setTimeout(z,S.betweenLines*1000));}}
+  try{for(const [r,t,tn] of lines){if(my!==testId)return;await eng.say(r,sayFix(t,S),null,tn);await new Promise(z=>setTimeout(z,S.betweenLines*1000));}}
   catch(e){if(my===testId)showEngineErr(e);}
 }
 function setEngine(e){
@@ -805,10 +853,10 @@ document.querySelectorAll('#engineSeg button').forEach(b=>b.onclick=()=>{setEngi
 let langOK=true,curB=false;
 function makeClaudeEngine(){
   return{name:'claude',
-    async say(role,text){
+    async say(role,text,_u,tone){
       const pick=cfg.cv[role]||'';
-      if(pick.startsWith('b:')){const uri=pick.slice(2);if(bVoices.some(v=>v.voiceURI===uri)){curB=true;try{return await bEngine.say(role,text,uri);}finally{curB=false;}}}
-      const o={voice:CV_LIST.some(c=>c[0]===pick)?pick:'buttery',rate:Math.min(1.5,Math.max(0.7,(role==='zh'?S.rateZh:S.rateEn)*toneOf(S,role).rate))};
+      if(pick.startsWith('b:')){const uri=pick.slice(2);if(bVoices.some(v=>v.voiceURI===uri)){curB=true;try{return await bEngine.say(role,text,uri,tone);}finally{curB=false;}}}
+      const o={voice:CV_LIST.some(c=>c[0]===pick)?pick:'buttery',rate:Math.min(1.5,Math.max(0.7,(role==='zh'?S.rateZh:S.rateEn)*(tone||toneOf(S,role)).rate))};
       if(langOK)o.language=role==='zh'?'zh-TW':'en';
       try{await tts.speak(text,o);}
       catch(e){
@@ -829,7 +877,7 @@ function showEngineErr(e){const c=e&&e.code;if(c==='not_downloaded'){$('nowBig')
 var parsed=null,pvMap=null,player=null,stoppedFlag=false,t0=0,timer=null,ev=[],est=[],total=0;
 function refresh(){
   parsed=parseScript(script.value);
-  pvMap=renderPreview($('preview'),parsed,bi=>startPlay(bi));
+  {const box=$('preview'),top=box.scrollTop;pvMap=renderPreview(box,parsed,bi=>startPlay(bi),tuneItem);box.scrollTop=top;}
   ev=buildTimeline(parsed,S);est=ev.map(e=>estMs(e,S));total=est.reduce((a,b)=>a+b,0);
   if(piperOn()&&typeof updateDirect==='function')updateDirect();
   renderSecs();if([...usedRoles()].sort().join()!==shownKey)buildVoices();
@@ -837,6 +885,10 @@ function refresh(){
   $('durEst').textContent=`共 ${n} 題・預估 ${fmtTime(total)}`;
 }
 /* ---------- 每個大題的設定 ---------- */
+$('fixIn').value=S.fix;
+$('btnFix').onclick=e=>{const o=$('fixBox').classList.toggle('hidden');e.currentTarget.setAttribute('aria-expanded',!o);};
+$('fixIn').onchange=()=>{S.fix=$('fixIn').value;saveS();};
+$('btnFixTest').onclick=()=>{S.fix=$('fixIn').value;const w=S.fix.split('\n').map(l=>l.split(/[=＝→]/)[0].trim()).filter(Boolean);testSay(w.map(t=>[hasCJK(t)?'zh':'en',t]));};
 const castOpen=new Set();
 const secList=()=>parsed.blocks.filter(b=>b.t==='section'&&b.items.length);
 function editScript(fn){const L=script.value.replace(/\r/g,'').split('\n');fn(L);script.value=L.join('\n');lsSet('script',script.value);refresh();}
@@ -896,6 +948,29 @@ function showDiff(src,imgN,omitted){
 }
 let demoT=null;$('btnDemo').onclick=()=>{const b=$('btnDemo');if(!demoT&&script.value.trim()&&script.value!==DEMO){b.textContent='會蓋掉目前的聽力稿，再按一次確定';demoT=setTimeout(()=>{demoT=null;b.textContent='載入範例';},4000);return;}clearTimeout(demoT);demoT=null;b.textContent='載入範例';if(player&&player.running)return;script.value=DEMO;lsSet('script',DEMO);refresh();};
 let rT=null;script.addEventListener('input',()=>{clearTimeout(rT);rT=setTimeout(()=>{lsSet('script',script.value);if(!player||!player.running)refresh();},350);});
+/* ---------- 單題換聲音 ---------- */
+const tuneOpen=new Set();
+function writeSwap(bi,swap,focus){
+  const b=parsed.blocks[bi];const txt=Object.entries(swap).filter(([k,w])=>w&&(w.r!==k||w.tone)).map(([k,w])=>ROLE_TAG[k]+'→'+ROLE_TAG[w.r]+(w.tone?`(音高${w.tone.pitch.toFixed(2)},速度${w.tone.rate.toFixed(2)})`:'')).join('、');
+  editScript(L=>{if(b.swapLn!=null){if(txt)L[b.swapLn]='換聲音: '+txt;else L.splice(b.swapLn,1);}else if(txt)L.splice(b.ln+1,0,'換聲音: '+txt);});
+  const f=focus&&document.querySelector(`#preview [data-bi="${bi}"] [data-f="${focus}"]`);f&&f.focus({preventScroll:true});
+}
+function tuneItem(b,bi,d){
+  const open=tuneOpen.has(bi),sw=b.swap||{},n=Object.keys(sw).length;const w=document.createElement('div');w.className='tune';
+  const bases=[...new Set(b.lines.map(l=>l.base))];
+  w.innerHTML=`<button class="linkb" data-f="open" aria-expanded="${open}">${n?'這題已換聲音':'換這題的聲音'}</button>`+(open?bases.map(k=>{const r=sw[k]?sw[k].r:k,t=(sw[k]&&sw[k].tone)||toneOf(S,r);
+    return `<div class="tune-row" data-k="${k}"><label>${ROLE_NAME[k]}改由 <select data-f="s${k}">${CAST_ROLES.map(x=>`<option value="${x}"${x===r?' selected':''}>${ROLE_NAME[x]}${x==='en'?'':'（'+ROLE_DESC[x].replace(/（.*/,'')+'）'}</option>`).join('')}</select></label><button class="btn sm" data-f="p${k}">🔊 試聽</button>
+      <div class="tone"><label>音高 <input type="range" min="0.5" max="1.8" step="0.05" data-t="pitch" data-f="h${k}" value="${t.pitch}"><output>${t.pitch.toFixed(2)}</output></label><label>速度 <input type="range" min="0.7" max="1.3" step="0.02" data-t="rate" data-f="v${k}" value="${t.rate}"><output>×${t.rate.toFixed(2)}</output></label></div></div>`;}).join('')+(n?'<button class="btn sm" data-f="reset">這題恢復原本聲音</button>':''):'');
+  const busy=()=>player&&player.running;
+  w.querySelector('.linkb').onclick=()=>{if(busy())return;open?tuneOpen.delete(bi):tuneOpen.add(bi);refresh();const f=document.querySelector(`#preview [data-bi="${bi}"] [data-f="open"]`);f&&f.focus({preventScroll:true});};
+  w.querySelectorAll('.tune-row').forEach(row=>{const k=row.dataset.k,sel=row.querySelector('select'),rg=[...row.querySelectorAll('input')];
+    const cur=()=>({pitch:+rg[0].value,rate:+rg[1].value});
+    sel.onchange=()=>{if(busy())return refresh();writeSwap(bi,Object.assign({},sw,{[k]:{r:sel.value,tone:null}}),'s'+k);};
+    rg.forEach(i=>{i.oninput=()=>{i.nextElementSibling.textContent=(i.dataset.t==='rate'?'×':'')+(+i.value).toFixed(2);};i.onchange=()=>{if(busy())return refresh();writeSwap(bi,Object.assign({},sw,{[k]:{r:sel.value,tone:cur()}}),i.dataset.f);};});
+    row.querySelector('button').onclick=()=>testSay([[sel.value,b.lines.find(l=>l.base===k).text,cur()]]);});
+  const rs=w.querySelector('[data-f=reset]');if(rs)rs.onclick=()=>{if(!busy())writeSwap(bi,{},'open');};
+  d.appendChild(w);
+}
 function setRunUI(run){$('btnPlay').disabled=run;$('btnRec').disabled=run;$('btnPause').disabled=!run;$('btnStop').disabled=!run;$('btnPause').textContent='⏸ 暫停';$('btnParse').disabled=run;$('secs').inert=run;$('voices').inert=run;script.readOnly=run;}
 function startPlay(fromBi,onEnd){
   if(player&&player.running)return;
@@ -1058,7 +1133,7 @@ async function piperRemove(id){const c=await piperCache();const b=PIPER_HF[0]+pi
 const piperPitch=p=>Math.min(1.45,Math.max(0.7,1+(p-1)*0.5));
 const pcache=new Map();
 const pkey=(id,ls,t)=>id+'|'+ls.toFixed(3)+'|'+t;
-function piperParams(role){const tn=toneOf(cfg,role);const pr=piperPitch(tn.pitch);const rate=Math.max(0.5,(role==='zh'?S.rateZh:S.rateEn)*tn.rate);return{pr,ls:pr/rate};}
+function piperParams(role,tone){const tn=tone||toneOf(cfg,role);const pr=piperPitch(tn.pitch);const rate=Math.max(0.5,(role==='zh'?S.rateZh:S.rateEn)*tn.rate);return{pr,ls:pr/rate};}
 async function piperSynthMany(id,ls,texts){
   const {cfg:c,sess}=await piperSession(id);
   const todo=[...new Set(texts)].filter(t=>!pcache.has(pkey(id,ls,t)));if(!todo.length)return;
@@ -1077,20 +1152,20 @@ async function piperSynthMany(id,ls,texts){
     pcache.set(pkey(id,ls,todo[i]),job);await job.catch(()=>{});
   }
 }
-async function piperBuffer(id,role,text){const {ls}=piperParams(role);const key=pkey(id,ls,text);if(!pcache.has(key))await piperSynthMany(id,ls,[text]);return pcache.get(key);}
+async function piperBuffer(id,role,text,tone){const {ls}=piperParams(role,tone);const key=pkey(id,ls,text);if(!pcache.has(key))await piperSynthMany(id,ls,[text]);return pcache.get(key);}
 /* 播放時預先準備後面的句子，減少停頓 */
 let prefetchGen=0;
 async function piperPrefetch(events){
   const my=++prefetchGen;const groups=[];
-  events.forEach(e=>{if(e.k!=='say')return;const w=voiceFor(e.role);if(!w.startsWith('p:'))return;const id=w.slice(2);if(!piperHave.has(id))return;const {ls}=piperParams(e.role);
-    if(!pcache.has(pkey(id,ls,e.text)))groups.push([id,ls,e.text]);});
+  events.forEach(e=>{if(e.k!=='say')return;const w=voiceFor(e.role);if(!w.startsWith('p:'))return;const id=w.slice(2);if(!piperHave.has(id))return;const {ls}=piperParams(e.role,e.tone);
+    if(!pcache.has(pkey(id,ls,e.spk)))groups.push([id,ls,e.spk]);});
   for(let i=0;i<groups.length&&my===prefetchGen;i+=6){const g=groups.slice(i,i+6);const by={};g.forEach(([id,ls,t])=>{(by[id+'|'+ls]=by[id+'|'+ls]||{id,ls,t:[]}).t.push(t);});
     for(const x of Object.values(by)){if(my!==prefetchGen)return;try{await piperSynthMany(x.id,x.ls,x.t);}catch(e){return;}}}
 }
 let pSrc=null;
-async function piperPlay(id,role,text){
+async function piperPlay(id,role,text,tone){
   if(!piperHave.has(id))throw{code:'not_downloaded',id};
-  const buf=await piperBuffer(id,role,text);const ac=getAC();const {pr}=piperParams(role);
+  const buf=await piperBuffer(id,role,text,tone);const ac=getAC();const {pr}=piperParams(role,tone);
   return new Promise(res=>{const s=ac.createBufferSource();s.buffer=buf;s.playbackRate.value=pr;s.connect(ac.destination);s.onended=()=>{if(pSrc===s)pSrc=null;res();};pSrc=s;s.start();});
 }
 function piperStop(){prefetchGen++;if(pSrc){try{pSrc.onended&&pSrc.onended();pSrc.stop();}catch(e){}pSrc=null;}try{_ac&&_ac.state==='suspended'&&_ac.resume();}catch(e){}}
@@ -1104,7 +1179,7 @@ function piperOptions(role){
 let sampleAudio=null;
 function playSample(id){try{sampleAudio&&sampleAudio.pause();}catch(e){}const v=id.split('-');sampleAudio=new Audio(PIPER_SAMPLE+v[0].split('_')[0]+'/'+v[0]+'/'+v[1]+'/'+v[2]+'/speaker_0.mp3');return sampleAudio.play();}
 const mixEngine={name:'mix',
-  say(role,text,uri){const w=uri||voiceFor(role);if(w.startsWith('p:'))return piperPlay(w.slice(2),role,text);return bEngine.say(role,text,uri);},
+  say(role,text,uri,tone){const w=uri||voiceFor(role);if(w.startsWith('p:'))return piperPlay(w.slice(2),role,text,tone);return bEngine.say(role,text,uri,tone);},
   stop(){bEngine.stop();piperStop();try{sampleAudio&&sampleAudio.pause();}catch(e){}},
   pause(){bEngine.pause();try{pSrc&&_ac.suspend();}catch(e){}},resume(){bEngine.resume();try{_ac&&_ac.resume();}catch(e){}}};
 /* 全部角色都用免費語音時，可直接算出整份 MP3 */
@@ -1398,9 +1473,9 @@ $('btnDirect').onclick=async()=>{
   $('btnDirect').disabled=true;$('btnRec').disabled=true;$('links').innerHTML='';
   try{
     const lameP=loadLame();const says=ev.filter(e=>e.k==='say');let k=0;const bufs=[];
-    for(const e of ev){if(e.k!=='say'){bufs.push(null);continue;}st(`產生聲音中 ${++k}／${says.length}…`);const w=voiceFor(e.role).slice(2);bufs.push(await piperBuffer(w,e.role,e.text));}
+    for(const e of ev){if(e.k!=='say'){bufs.push(null);continue;}st(`產生聲音中 ${++k}／${says.length}…`);const w=voiceFor(e.role).slice(2);bufs.push(await piperBuffer(w,e.role,e.spk,e.tone));}
     const SR=22050;let t=0.5;const plan=[];
-    ev.forEach((e,i)=>{if(e.k==='say'){const pr=piperParams(e.role).pr;plan.push(['s',t,bufs[i],pr]);t+=bufs[i].duration/pr;}else if(e.k==='pause')t+=e.ms/1000;else if(e.k==='beep'){plan.push(['b',t]);t+=1.05;}});
+    ev.forEach((e,i)=>{if(e.k==='say'){const pr=piperParams(e.role,e.tone).pr;plan.push(['s',t,bufs[i],pr]);t+=bufs[i].duration/pr;}else if(e.k==='pause')t+=e.ms/1000;else if(e.k==='beep'){plan.push(['b',t]);t+=1.05;}});
     t+=0.8;st('合成整份音檔…');
     const oc=new OfflineAudioContext(1,Math.ceil(t*SR),SR);
     plan.forEach(([k,at,b,pr])=>{if(k==='s'){const s=oc.createBufferSource();s.buffer=b;s.playbackRate.value=pr;s.connect(oc.destination);s.start(at);}
@@ -1426,7 +1501,9 @@ if(STANDALONE){
 buildSettings();refresh();
 document.querySelectorAll('#engineSeg button')[0].disabled=true;
 setEngine('browser');
-Promise.all([browserVoicesReady(),piperOn()?piperScan():null]).then(([vs])=>{bVoices=vs;const def=defaultBrowserVoices(vs);ROLES.forEach(r=>{const keepP=piperOn()&&String(cfg.bv[r]).startsWith('p:')&&PV[cfg.bv[r].slice(2)];if(!keepP&&(!cfg.bv[r]||!vs.some(v=>v.voiceURI===cfg.bv[r])))cfg.bv[r]=def[r];if(!cfg.cv[r]||(cfg.cv[r].startsWith('b:')&&!vs.some(v=>'b:'+v.voiceURI===cfg.cv[r])))cfg.cv[r]=cfg.bv[r]?'b:'+cfg.bv[r]:({m2:'buttery',f2:'airy',b:'airy',g:'glassy',gp:'rounded',gm:'buttery'}[r]||'buttery');});buildVoices();});
+Promise.all([browserVoicesReady(),piperOn()?piperScan():null]).then(([vs])=>{bVoices=vs;const def=defaultBrowserVoices(vs);
+  if(lsGet('usFix',0)){const old=x=>{const v=vs.find(y=>y.voiceURI===String(x||'').replace(/^b:/,''));return v&&!isUS(v);};ROLES.forEach(r=>{if(r==='zh')return;if(old(cfg.bv[r]))delete cfg.bv[r];if(String(cfg.cv[r]||'').startsWith('b:')&&old(cfg.cv[r]))delete cfg.cv[r];});lsSet('usFix',0);}
+  ROLES.forEach(r=>{const keepP=piperOn()&&String(cfg.bv[r]).startsWith('p:')&&PV[cfg.bv[r].slice(2)];if(!keepP&&(!cfg.bv[r]||!vs.some(v=>v.voiceURI===cfg.bv[r])))cfg.bv[r]=def[r];if(!cfg.cv[r]||(cfg.cv[r].startsWith('b:')&&!vs.some(v=>'b:'+v.voiceURI===cfg.cv[r])))cfg.cv[r]=cfg.bv[r]?'b:'+cfg.bv[r]:({m2:'buttery',f2:'airy',b:'airy',g:'glassy',gp:'rounded',gm:'buttery'}[r]||'buttery');});buildVoices();});
 if(window.claude&&claude.use){
   claude.use('tts').then(t=>{tts=t;const b=document.querySelector('#engineSeg [data-eng=claude]');if(t){b.disabled=false;const pref=lsGet('engine2','claude');setEngine(pref==='browser'?'browser':'claude');try{t.onState(({state})=>{});}catch(e){}}else{b.title='這個檢視不支援 Claude 語音';}}).catch(()=>{});
   claude.use('sample').then(s=>{sample=s;}).catch(()=>{});
